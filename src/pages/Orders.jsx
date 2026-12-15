@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { audit } from '../lib/audit'
 import { fmtDT, money, waLink } from '../lib/format'
@@ -13,22 +14,32 @@ const addrText = (a) => {
 
 export default function Orders() {
   const toast = useToast()
-  const [rows, setRows] = useState(null), [st, setSt] = useState(''), [q, setQ] = useState(''), [limit, setLimit] = useState(200)
+  const [sp] = useSearchParams()
+  const [rows, setRows] = useState(null), [st, setSt] = useState(''), [pay, setPay] = useState(''), [q, setQ] = useState(sp.get('q') || ''), [limit, setLimit] = useState(200), [from, setFrom] = useState(''), [to, setTo] = useState('')
   const [cur, setCur] = useState(null), [f, setF] = useState({}), [ev, setEv] = useState([]), [pays, setPays] = useState([]), [busy, setBusy] = useState(false)
 
   const load = async () => {
     let s = supabase.from('orders').select('*, order_items(*)').order('created_at', { ascending: false }).limit(limit)
     if (st) s = s.eq('status', st)
+    if (pay === 'unpaid') s = s.neq('payment_status', 'paid'); else if (pay) s = s.eq('payment_status', pay)
+    if (from) s = s.gte('created_at', new Date(from + 'T00:00:00+05:30').toISOString())
+    if (to) s = s.lt('created_at', new Date(new Date(to + 'T00:00:00+05:30').getTime() + 864e5).toISOString())
     const { data, error } = await s
     if (error) toast.err(error.message)
     setRows(data || [])
   }
-  useEffect(() => { load() }, [st, limit]) // eslint-disable-line
+  useEffect(() => { load() }, [st, pay, from, to, limit]) // eslint-disable-line
   const shown = useMemo(() => {
     const k = q.trim().toLowerCase(); if (!k || !rows) return rows
     return rows.filter((o) => [o.id, o.phone, o.acct_phone, o.awb, typeof o.address === 'object' ? JSON.stringify(o.address) : o.address].some((x) => String(x ?? '').toLowerCase().includes(k)))
   }, [rows, q])
 
+  const exportCsv = () => {
+    const esc = (v) => { let t = String(v ?? ''); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"' }
+    const head = ['Order', 'Date', 'Phone', 'Pieces', 'Subtotal', 'Discount', 'Total', 'Status', 'Payment', 'Coupon', 'Courier', 'AWB']
+    const lines = [head.join(',')].concat(shown.map((o) => [o.id, fmtDT(o.created_at), o.phone, (o.order_items || []).reduce((a, i) => a + (i.qty || 0), 0), o.subtotal, o.discount, o.total, o.status, o.payment_status, o.coupon_code, o.courier, o.awb].map(esc).join(',')))
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv' })); a.download = `orders-${from || 'all'}-${to || 'all'}.csv`; a.click(); URL.revokeObjectURL(a.href)
+  }
   const open = async (o) => {
     setCur(o); setEv([]); setPays([])
     setF({ status: o.status, status_message: o.status_message || '', current_location: o.current_location || '', courier: o.courier || '', awb: o.awb || '', eta: o.eta ? String(o.eta).slice(0, 10) : '', admin_note: o.admin_note || '' })
@@ -52,17 +63,22 @@ export default function Orders() {
   return (
     <Page title="Orders" sub="Update status, courier and tracking. The customer sees every change.">
       <div className="bar"><input className="search" placeholder="Search order ID, phone, tracking…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select value={st} onChange={(e) => setSt(e.target.value)}><option value="">All status</option>{STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}</select></div>
+        <select value={st} onChange={(e) => setSt(e.target.value)}><option value="">All status</option>{STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}</select>
+        <select value={pay} onChange={(e) => setPay(e.target.value)}><option value="">Any payment</option><option value="paid">Paid</option><option value="unpaid">Not paid</option><option value="failed">Failed</option></select>
+        <label className="dt">From<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+        <label className="dt">To<input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+        {from || to ? <button className="btn sm" onClick={() => { setFrom(''); setTo('') }}>Clear dates</button> : null}
+        <button className="btn sm" disabled={!shown || !shown.length} onClick={exportCsv}>Export CSV</button></div>
       {!rows ? <Spinner /> : !shown.length ? <Empty>No orders found.</Empty> : (
         <div className="tw"><table className="tbl"><thead><tr><th>Order</th><th>Date</th><th>Phone</th><th>Items</th><th>Total</th><th>Status</th><th>Payment</th></tr></thead>
           <tbody>{shown.map((o) => <tr key={o.id} onClick={() => open(o)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && open(o)}>
-            <td><b>{o.id}</b></td><td>{fmtDT(o.created_at)}</td><td>{o.phone}</td><td>{(o.order_items || []).reduce((a, i) => a + (i.qty || 0), 0)}</td><td>{o.total != null ? money(o.total) : '–'}</td><td><StatusBadge s={o.status} /></td><td><StatusBadge s={o.payment_status} /></td></tr>)}</tbody></table></div>)}
+            <td><b>{o.id}</b></td><td>{fmtDT(o.created_at)}</td><td>{o.phone}</td><td>{(o.order_items || []).reduce((a, i) => a + (i.qty || 0), 0)}</td><td>{o.total != null ? money(o.total) : '-'}</td><td><StatusBadge s={o.status} /></td><td><StatusBadge s={o.payment_status} /></td></tr>)}</tbody></table></div>)}
       {rows && rows.length >= limit ? <div className="pager"><button className="btn sm" onClick={() => setLimit(limit + 200)}>Load more</button></div> : null}
 
       {cur ? (
         <Modal wide title={`Order ${cur.id}`} onClose={() => setCur(null)} foot={<>{waLink(cur.phone) ? <a className="btn" target="_blank" rel="noopener noreferrer" href={waLink(cur.phone, `Hello, about your Verma Emporium order ${cur.id}.`)}>WhatsApp customer</a> : null}<span className="grow" /><button className="btn" onClick={() => setCur(null)}>Close</button><button className="btn pri" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save changes'}</button></>}>
-          <div className="kv"><div><span>Placed</span><b>{fmtDT(cur.created_at)}</b></div><div><span>Total</span><b>{cur.total != null ? money(cur.total) : '–'}</b></div><div><span>Subtotal / discount</span><b>{money(cur.subtotal)} / {money(cur.discount)}</b></div><div><span>Payment</span><b><StatusBadge s={cur.payment_status} /></b></div>{cur.coupon_code ? <div><span>Coupon</span><b>{cur.coupon_code}</b></div> : null}</div>
-          <h4>Items</h4><ul className="plain">{(cur.order_items || []).map((i) => <li key={i.id}>{i.name}{i.size ? ` · ${i.size}` : ''} × {i.qty} — {money(i.unit_price)}</li>)}</ul>
+          <div className="kv"><div><span>Placed</span><b>{fmtDT(cur.created_at)}</b></div><div><span>Total</span><b>{cur.total != null ? money(cur.total) : '-'}</b></div><div><span>Subtotal / discount</span><b>{money(cur.subtotal)} / {money(cur.discount)}</b></div><div><span>Payment</span><b><StatusBadge s={cur.payment_status} /></b></div>{cur.coupon_code ? <div><span>Coupon</span><b>{cur.coupon_code}</b></div> : null}</div>
+          <h4>Items</h4><ul className="plain">{(cur.order_items || []).map((i) => <li key={i.id}>{i.name}{i.size ? ` · ${i.size}` : ''} × {i.qty} - {money(i.unit_price)}</li>)}</ul>
           <h4>Delivery address</h4><pre className="addr">{addrText(cur.address)}</pre>
           <h4>Update order</h4>
           <div className="fgrid">
@@ -74,8 +90,8 @@ export default function Orders() {
             <Field label="Message to customer"><input value={f.status_message} maxLength={200} onChange={set('status_message')} /></Field>
             <label className="fld full"><span className="fl">Private note (customer cannot see)</span><textarea rows={2} value={f.admin_note} maxLength={500} onChange={set('admin_note')} /></label>
           </div>
-          {pays.length ? <><h4>Razorpay payments</h4><ul className="plain">{pays.map((p) => <li key={p.payment_id}><code>{p.payment_id}</code> — {money(p.amount / 100)} — <StatusBadge s={p.state} />{p.needs_action ? ' ⚠ needs attention' : ''} {p.note ? `· ${p.note}` : ''}</li>)}</ul></> : null}
-          {ev.length ? <><h4>History</h4><ul className="plain">{ev.map((e) => <li key={e.id}>{fmtDT(e.created_at)} — <StatusBadge s={e.status} /> {e.location ? `· ${e.location}` : ''} {e.message ? `· ${e.message}` : ''}</li>)}</ul></> : null}
+          {pays.length ? <><h4>Razorpay payments</h4><ul className="plain">{pays.map((p) => <li key={p.payment_id}><code>{p.payment_id}</code> - {money(p.amount / 100)} - <StatusBadge s={p.state} />{p.needs_action ? ' (needs attention)' : ''} {p.note ? `· ${p.note}` : ''}</li>)}</ul></> : null}
+          {ev.length ? <><h4>History</h4><ul className="plain">{ev.map((e) => <li key={e.id}>{fmtDT(e.created_at)} - <StatusBadge s={e.status} /> {e.location ? `· ${e.location}` : ''} {e.message ? `· ${e.message}` : ''}</li>)}</ul></> : null}
         </Modal>) : null}
     </Page>
   )

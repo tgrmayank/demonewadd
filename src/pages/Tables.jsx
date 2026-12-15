@@ -9,6 +9,7 @@ export const Products = () => <Crud table="products" pk="id" title="Products" su
   T('name', 'Name', { req: true, list: true }),
   { key: 'images', label: 'Photos', type: 'images', list: true },
   N('price', 'Price (₹)', { list: true, hint: 'Customer pays this. Used for the Razorpay amount.' }),
+  N('cost_price', 'Cost price (₹)', { hint: 'What you pay for one piece. Only you see it. Used for profit.' }),
   { key: 'category_id', label: 'Category', type: 'select', optionsFrom: CAT, req: true, list: true },
   { key: 'extra_category_ids', label: 'Also show in', type: 'multi', optionsFrom: CAT },
   T('price_label', 'Price text', { nullable: true, hint: 'Optional, e.g. "₹499 onwards". Empty = automatic.' }),
@@ -42,7 +43,7 @@ export const PagesCms = () => <Crud table="pages" pk="slug" title="Policy pages"
   B('show_in_footer', 'Show in footer', { def: true, list: true }), N('sort_order', 'Sort order', { list: true }), { key: 'sections', label: 'Content', type: 'json', def: [] },
 ]} />
 
-export const PayMethods = () => <Crud table="payment_methods" pk="id" title="Payment method labels" sub="Texts only. Online payment ON/OFF is in Payments → Gateway." order={[['sort_order']]} fields={[
+export const PayMethods = () => <Crud table="payment_methods" pk="id" title="Payment method labels" sub="Texts only. Online payment ON/OFF is in Payments > Gateway." order={[['sort_order']]} fields={[
   T('id', 'ID', { req: true, list: true, lockOnEdit: true }), T('title', 'Title', { req: true, list: true }), T('description', 'Description', { nullable: true }), T('hint', 'Hint', { nullable: true }),
   T('icon', 'Icon key', { nullable: true }), T('tag', 'Tag', { nullable: true }), N('sort_order', 'Sort order', { list: true }), B('active', 'Active', { def: true, list: true }),
 ]} />

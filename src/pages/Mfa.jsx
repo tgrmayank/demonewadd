@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 
-const Shell = ({ title, sub, children }) => { const { signOut } = useAuth(); return <div className="center"><div className="card narrow"><div className="logo">🔑</div><h2>{title}</h2><p className="muted">{sub}</p>{children}<button className="btn sm link" onClick={signOut}>Log out</button></div></div> }
+const Shell = ({ title, sub, children }) => { const { signOut } = useAuth(); return <div className="center"><div className="card narrow"><div className="wordmark"><span className="mark">V</span>Verma Emporium</div><h2>{title}</h2><p className="muted">{sub}</p>{children}<button className="btn sm link" onClick={signOut}>Log out</button></div></div> }
 
 /** every login: enter the 6-digit code from the authenticator app */
 export function MfaVerify() {

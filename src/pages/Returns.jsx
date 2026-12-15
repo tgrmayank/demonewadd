@@ -47,8 +47,8 @@ export default function Returns() {
           <h4>Decision</h4>
           <div className="fgrid">
             <Field label="Status"><select value={f.status} onChange={set('status')}>{STATUS.map((s) => <option key={s}>{s}</option>)}</select></Field>
-            <Field label="Resolution"><select value={f.resolution} onChange={set('resolution')}><option value="">—</option><option value="refund">Refund</option><option value="exchange">Exchange</option></select></Field>
-            <Field label="Refund status"><select value={f.refund_status} onChange={set('refund_status')}><option value="">—</option><option value="processing">processing</option><option value="paid">paid</option><option value="failed">failed</option></select></Field>
+            <Field label="Resolution"><select value={f.resolution} onChange={set('resolution')}><option value="">-</option><option value="refund">Refund</option><option value="exchange">Exchange</option></select></Field>
+            <Field label="Refund status"><select value={f.refund_status} onChange={set('refund_status')}><option value="">-</option><option value="processing">processing</option><option value="paid">paid</option><option value="failed">failed</option></select></Field>
             <Field label="Refund amount (₹)"><input type="number" value={f.refund_amount} onChange={set('refund_amount')} /></Field>
             <Field label="Refund UTR / reference"><input value={f.refund_reference} maxLength={60} onChange={set('refund_reference')} /></Field>
             <label className="fld full"><span className="fl">Message to customer (shown in their return history)</span><textarea rows={2} maxLength={500} value={f.admin_note} onChange={set('admin_note')} /></label>

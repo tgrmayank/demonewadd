@@ -23,7 +23,7 @@ export default function Admins() {
     audit('admin_remove', { email: r.email }); toast.ok('Removed.'); load()
   }
   return (
-    <Page title="Admins" sub="People who can log in here. Create the login first in Supabase → Authentication → Users (email + password), then add the email below.">
+    <Page title="Admins" sub="People who can log in here. Create the login first in Supabase > Authentication > Users (email + password), then add the email below.">
       <form className="bar" onSubmit={add}><input className="search" type="email" required placeholder="admin@email.com" value={email} onChange={(e) => setEmail(e.target.value)} /><button className="btn pri" disabled={busy}>Add admin</button></form>
       {!rows ? <Spinner /> : !rows.length ? <Empty /> : <div className="tw"><table className="tbl static"><thead><tr><th>Email</th><th>Added</th><th /></tr></thead><tbody>{rows.map((r) => <tr key={r.user_id}><td>{r.email}{r.user_id === session.user.id ? ' (you)' : ''}</td><td>{fmtDT(r.created_at)}</td><td>{r.user_id !== session.user.id ? <button className="btn sm danger" onClick={() => remove(r)}>Remove</button> : null}</td></tr>)}</tbody></table></div>}
     </Page>

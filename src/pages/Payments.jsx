@@ -54,8 +54,8 @@ function List() {
       <div className="bar"><label className="jb"><input type="checkbox" checked={flag} onChange={(e) => setFlag(e.target.checked)} /><span>Only payments that need my attention</span></label></div>
       {!rows ? <Spinner /> : !rows.length ? <Empty>No payments.</Empty> : (
         <div className="tw"><table className="tbl static"><thead><tr><th>Date</th><th>Order</th><th>Payment ID</th><th>Amount</th><th>State</th><th>Note</th></tr></thead>
-          <tbody>{rows.map((p) => <tr key={p.payment_id}><td>{fmtDT(p.created_at)}</td><td><b>{p.order_id}</b></td><td><code>{p.payment_id}</code></td><td>{money(p.amount / 100)}</td><td><StatusBadge s={p.state} />{p.needs_action ? ' ⚠' : ''}</td><td>{p.note}</td></tr>)}</tbody></table></div>)}
-      <p className="muted small">⚠ = money received but the order could not be confirmed automatically (for example it was already cancelled). Check the order, contact the customer on WhatsApp, or refund in the Razorpay dashboard.</p>
+          <tbody>{rows.map((p) => <tr key={p.payment_id}><td>{fmtDT(p.created_at)}</td><td><b>{p.order_id}</b></td><td><code>{p.payment_id}</code></td><td>{money(p.amount / 100)}</td><td><StatusBadge s={p.state} />{p.needs_action ? ' (needs attention)' : ''}</td><td>{p.note}</td></tr>)}</tbody></table></div>)}
+      <p className="muted small">"Needs attention" means money was received but the order could not be confirmed automatically (for example it was already cancelled). Check the order, contact the customer on WhatsApp, or refund in the Razorpay dashboard.</p>
     </>
   )
 }

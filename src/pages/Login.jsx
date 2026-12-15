@@ -13,7 +13,7 @@ export default function Login() {
   }
   return (
     <div className="center"><form className="card narrow" onSubmit={submit} autoComplete="on">
-      <div className="logo">🔐</div><h2>Verma Admin</h2><p className="muted">Authorised staff only. All login attempts are logged.</p>
+      <div className="wordmark"><span className="mark">V</span>Verma Emporium</div><h2>Sign in</h2><p className="muted">Staff only. Login attempts are recorded.</p>
       <label className="fld"><span className="fl">Email</span><input type="email" name="email" autoComplete="username" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} /></label>
       <label className="fld"><span className="fl">Password</span><div className="pwrow"><input type={show ? 'text' : 'password'} name="password" autoComplete="current-password" required maxLength={200} value={pw} onChange={(e) => setPw(e.target.value)} /><button type="button" className="btn sm" onClick={() => setShow((s) => !s)}>{show ? 'Hide' : 'Show'}</button></div></label>
       <input className="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" value={hp} onChange={(e) => setHp(e.target.value)} />
