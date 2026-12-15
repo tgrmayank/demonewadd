@@ -13,7 +13,8 @@ import Texts from './pages/Texts'
 import Admins from './pages/Admins'
 import Security from './pages/Security'
 import Activity from './pages/Activity'
-import { Products, Categories, Coupons, PagesCms, Icons, Markets, MarketItems, States, Customers, Reviews, PayMethods } from './pages/Tables'
+import Icons from './pages/Icons'
+import { Products, Categories, Coupons, PagesCms, Markets, MarketItems, States, Customers, Reviews, PayMethods } from './pages/Tables'
 
 // 2-step (QR) login is OFF. To turn it ON again set VITE_REQUIRE_MFA=true in Vercel and run the "ON" SQL.
 const NEED_MFA = import.meta.env.VITE_REQUIRE_MFA === 'true'
