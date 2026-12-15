@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { audit } from '../lib/audit'
 import { fmtDT, money, waLink } from '../lib/format'
-import { Empty, Field, Modal, Page, Spinner, StatusBadge, useToast } from '../components/ui'
+import { Empty, Field, Modal, Page, Spinner, StatusBadge, useConfirm, useToast } from '../components/ui'
+import { DatePicker, Select } from '../components/Pickers'
 
 const STATUSES = ['payment_pending', 'confirmed', 'packed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled']
 const addrText = (a) => {
@@ -13,7 +14,7 @@ const addrText = (a) => {
 }
 
 export default function Orders() {
-  const toast = useToast()
+  const toast = useToast(), confirm = useConfirm()
   const [sp] = useSearchParams()
   const [rows, setRows] = useState(null), [st, setSt] = useState(''), [pay, setPay] = useState(''), [q, setQ] = useState(sp.get('q') || ''), [limit, setLimit] = useState(200), [from, setFrom] = useState(''), [to, setTo] = useState('')
   const [cur, setCur] = useState(null), [f, setF] = useState({}), [ev, setEv] = useState([]), [pays, setPays] = useState([]), [busy, setBusy] = useState(false)
@@ -50,7 +51,7 @@ export default function Orders() {
     setEv(e.data || []); setPays(p.data || [])
   }
   const save = async () => {
-    if (f.status === 'cancelled' && cur.payment_status === 'paid' && !window.confirm('This order is PAID. Cancelling does not refund the money. Refund it in the Razorpay dashboard. Continue?')) return
+    if (f.status === 'cancelled' && cur.payment_status === 'paid' && !(await confirm({ title: 'This order is already paid', text: 'Cancelling does not refund the money. Refund it in the Razorpay dashboard.', ok: 'Cancel order', danger: true }))) return
     setBusy(true)
     const patch = { status: f.status, status_message: f.status_message.trim() || null, current_location: f.current_location.trim() || null, courier: f.courier.trim() || null, awb: f.awb.trim() || null, eta: f.eta || null, admin_note: f.admin_note.trim() || null }
     const { error } = await supabase.from('orders').update(patch).eq('id', cur.id)
@@ -58,15 +59,15 @@ export default function Orders() {
     if (error) return toast.err(error.message)
     audit('order_update', { order: cur.id, status: patch.status }); toast.ok('Order updated. The customer sees it in My Orders.'); setCur(null); load()
   }
-  const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }))
+  const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value })), setV = (k) => (v) => setF((s) => ({ ...s, [k]: v }))
 
   return (
     <Page title="Orders" sub="Update status, courier and tracking. The customer sees every change.">
       <div className="bar"><input className="search" placeholder="Search order ID, phone, tracking…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select value={st} onChange={(e) => setSt(e.target.value)}><option value="">All status</option>{STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}</select>
-        <select value={pay} onChange={(e) => setPay(e.target.value)}><option value="">Any payment</option><option value="paid">Paid</option><option value="unpaid">Not paid</option><option value="failed">Failed</option></select>
-        <label className="dt">From<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-        <label className="dt">To<input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+        <Select value={st} onChange={setSt} title="Status" options={[{ v: '', l: 'All status' }, ...STATUSES.map((x) => ({ v: x, l: x.replace(/_/g, ' ') }))]} />
+        <Select value={pay} onChange={setPay} title="Payment" options={[{ v: '', l: 'Any payment' }, { v: 'paid', l: 'Paid' }, { v: 'unpaid', l: 'Not paid' }, { v: 'failed', l: 'Failed' }]} />
+        <div className="dt"><span>From</span><DatePicker value={from} max={to || undefined} clearable placeholder="Any date" onChange={setFrom} /></div>
+        <div className="dt"><span>To</span><DatePicker value={to} min={from || undefined} clearable placeholder="Any date" onChange={setTo} /></div>
         {from || to ? <button className="btn sm" onClick={() => { setFrom(''); setTo('') }}>Clear dates</button> : null}
         <button className="btn sm" disabled={!shown || !shown.length} onClick={exportCsv}>Export CSV</button></div>
       {!rows ? <Spinner /> : !shown.length ? <Empty>No orders found.</Empty> : (
@@ -82,8 +83,8 @@ export default function Orders() {
           <h4>Delivery address</h4><pre className="addr">{addrText(cur.address)}</pre>
           <h4>Update order</h4>
           <div className="fgrid">
-            <Field label="Status"><select value={f.status} onChange={set('status')}>{STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}</select></Field>
-            <Field label="Expected delivery date"><input type="date" value={f.eta} onChange={set('eta')} /></Field>
+            <Field label="Status"><Select value={f.status} onChange={setV('status')} title="Status" options={STATUSES.map((x) => ({ v: x, l: x.replace(/_/g, ' ') }))} /></Field>
+            <Field label="Expected delivery date"><DatePicker value={f.eta} clearable placeholder="Not set" onChange={setV('eta')} /></Field>
             <Field label="Courier"><input value={f.courier} maxLength={60} onChange={set('courier')} /></Field>
             <Field label="Tracking number (AWB)"><input value={f.awb} maxLength={60} onChange={set('awb')} /></Field>
             <Field label="Current location"><input value={f.current_location} maxLength={80} onChange={set('current_location')} /></Field>

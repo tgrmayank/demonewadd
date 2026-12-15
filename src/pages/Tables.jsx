@@ -15,18 +15,17 @@ export const Products = () => <Crud table="products" pk="id" title="Products" su
   T('price_label', 'Price text', { nullable: true, hint: 'Optional, e.g. "₹499 onwards". Empty = automatic.' }),
   T('tag', 'Tag', { nullable: true }), T('badge', 'Badge', { nullable: true }),
   { key: 'description', label: 'Description', type: 'textarea', nullable: true },
-  { key: 'sizes', label: 'Sizes', type: 'list', nullEmpty: true, hint: 'Comma separated, e.g. S, M, L. Empty = category sizes.' },
-  T('slug', 'Link name (slug)', { nullable: true, hint: 'Leave empty to create automatically.' }),
+  { key: 'sizes', label: 'Sizes', type: 'sizes', allowAll: true, nullEmpty: true, hint: 'Tap the sizes you sell, or choose All sizes.' },
   B('active', 'Visible on website', { def: true, list: true }), B('is_featured', 'Featured'), N('featured_order', 'Featured order'),
   B('is_new_arrival', 'New arrival'), N('new_arrival_order', 'New arrival order'), N('sort_order', 'Sort order'),
 ]} />
 
 export const Categories = () => <Crud table="categories" pk="id" title="Categories" order={[['sort_order']]} searchKeys={['name', 'slug']} fields={[
-  T('name', 'Name', { req: true, list: true }), T('slug', 'Link name (slug)', { req: true, list: true }),
+  T('name', 'Name', { req: true, list: true }), { key: 'slug', type: 'text', hidden: true, slugFrom: 'name' },
   { key: 'image_url', label: 'Image', type: 'image', list: true },
   T('tagline', 'Tagline', { nullable: true }), { key: 'description', label: 'Description', type: 'textarea', nullable: true },
-  { key: 'sizes', label: 'Sizes', type: 'list' }, T('size_label', 'Size label', { nullable: true }), T('price_label', 'Price label', { nullable: true }),
-  T('filter_label', 'Filter label', { nullable: true }), T('footer_label', 'Footer label', { nullable: true }), T('menu_icon', 'Menu icon key', { nullable: true }), T('link_url', 'Custom link', { nullable: true }),
+  { key: 'sizes', label: 'Sizes available', type: 'sizes', hint: 'Products in this category can use these sizes.' }, T('size_label', 'Size label', { nullable: true }), T('price_label', 'Price label', { nullable: true }),
+  T('filter_label', 'Filter label', { nullable: true }), T('footer_label', 'Footer label', { nullable: true }), { key: 'menu_icon', label: 'Menu icon', type: 'icon', nullable: true }, T('link_url', 'Custom link', { nullable: true }),
   N('sort_order', 'Sort order', { list: true }), B('active', 'Active', { def: true, list: true }), B('show_in_home', 'Show on home'), B('show_in_menu', 'Show in menu'), B('show_in_footer', 'Show in footer'),
   B('return_allowed', 'Return / exchange allowed', { def: true }),
 ]} />
@@ -39,13 +38,13 @@ export const Coupons = () => <Crud table="coupons" pk="code" title="Coupons" sub
 ]} />
 
 export const PagesCms = () => <Crud table="pages" pk="slug" title="Policy pages" sub="Shipping, Payment, Returns, Privacy, Terms, Cookies and any new page." order={[['sort_order']]} stamp="updated_at" fields={[
-  T('slug', 'Link name (slug)', { req: true, list: true, lockOnEdit: true }), T('title', 'Title', { req: true, list: true }), T('footer_label', 'Footer label', { nullable: true }), T('icon', 'Icon key', { nullable: true }),
+  { key: 'slug', type: 'text', hidden: true, slugFrom: 'title' }, T('title', 'Title', { req: true, list: true }), T('footer_label', 'Footer label', { nullable: true }), { key: 'icon', label: 'Icon', type: 'icon', nullable: true },
   B('show_in_footer', 'Show in footer', { def: true, list: true }), N('sort_order', 'Sort order', { list: true }), { key: 'sections', label: 'Content', type: 'json', def: [] },
 ]} />
 
-export const PayMethods = () => <Crud table="payment_methods" pk="id" title="Payment method labels" sub="Texts only. Online payment ON/OFF is in Payments > Gateway." order={[['sort_order']]} fields={[
-  T('id', 'ID', { req: true, list: true, lockOnEdit: true }), T('title', 'Title', { req: true, list: true }), T('description', 'Description', { nullable: true }), T('hint', 'Hint', { nullable: true }),
-  T('icon', 'Icon key', { nullable: true }), T('tag', 'Tag', { nullable: true }), N('sort_order', 'Sort order', { list: true }), B('active', 'Active', { def: true, list: true }),
+export const PayMethods = () => <Crud table="payment_methods" pk="id" title="Payment method labels" sub="Texts only. Online payment ON/OFF is in Payments > Gateway." canCreate={false} canDelete={false} order={[['sort_order']]} fields={[
+  T('title', 'Title', { req: true, list: true }), T('description', 'Description', { nullable: true }), T('hint', 'Hint', { nullable: true }),
+  { key: 'icon', label: 'Icon', type: 'icon', nullable: true }, T('tag', 'Tag', { nullable: true }), N('sort_order', 'Sort order', { list: true }), B('active', 'Active', { def: true, list: true }),
 ]} />
 
 export const Markets = () => <Crud table="markets" pk="id" title="Map markets" order={[['sort_order']]} fields={[
@@ -54,16 +53,11 @@ export const Markets = () => <Crud table="markets" pk="id" title="Map markets" o
 
 export const MarketItems = () => <Crud table="market_items" pk="id" title="Market items" order={[['sort_order']]} thumb={(r) => <Svg body={r.icon_body} />} fields={[
   { key: 'market_id', label: 'Market', type: 'select', optionsFrom: { table: 'markets', value: 'id', label: 'name' }, req: true, list: true },
-  T('label', 'Label', { req: true, list: true }), { key: 'icon_body', label: 'Icon (SVG)', type: 'svg' }, N('sort_order', 'Sort order', { list: true }),
+  T('label', 'Label', { req: true, list: true }), { key: 'icon_body', label: 'Icon', type: 'svg' }, N('sort_order', 'Sort order', { list: true }),
 ]} />
 
 export const States = () => <Crud table="states" pk="name" title="States" order={[['sort_order']]} thumb={(r) => <Svg body={r.icon_body} />} fields={[
-  T('name', 'State', { req: true, list: true, lockOnEdit: true }), T('landmark', 'Landmark', { list: true, nullable: true }), { key: 'icon_body', label: 'Icon (SVG)', type: 'svg' }, N('sort_order', 'Sort order', { list: true }),
-]} />
-
-export const Icons = () => <Crud table="site_icons" pk="key" title="Icons" sub="SVG drawings used all over the website." stamp="updated_at" order={[['key']]} thumb={(r) => <Svg body={r.body} vb={r.view_box || '0 0 24 24'} size={26} />} fields={[
-  T('key', 'Key', { req: true, list: true, lockOnEdit: true }), { key: 'body', label: 'SVG content', type: 'svg', req: true },
-  T('view_box', 'View box', { list: true, nullable: true }), T('mode', 'Mode', { list: true, nullable: true, hint: 'stroke or fill' }), N('stroke_width', 'Stroke width'),
+  T('name', 'State', { req: true, list: true, lockOnEdit: true }), T('landmark', 'Landmark', { list: true, nullable: true }), { key: 'icon_body', label: 'Icon', type: 'svg' }, N('sort_order', 'Sort order', { list: true }),
 ]} />
 
 export const Customers = () => <Crud table="profiles" pk="id" title="Customers" canCreate={false} canEdit={false} canDelete={false} order={[['created_at', false]]} searchKeys={['name', 'email', 'phone']} fields={[

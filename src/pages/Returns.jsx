@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { audit } from '../lib/audit'
 import { fmtDT, money } from '../lib/format'
+import { Select } from '../components/Pickers'
 import { Empty, Field, Modal, Page, Spinner, StatusBadge, useToast } from '../components/ui'
 
 const STATUS = ['pending', 'approved', 'rejected', 'processing', 'completed']
@@ -30,10 +31,10 @@ export default function Returns() {
     if (error) return toast.err(error.message)
     audit('return_update', { ref: cur.reference, status: f.status }); toast.ok('Saved.'); setCur(null); load()
   }
-  const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }))
+  const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value })), setV = (k) => (v) => setF((s) => ({ ...s, [k]: v }))
   return (
     <Page title="Returns & Exchanges" sub="Check the unboxing video, then accept or reject. Refunds are sent by you to the customer's UPI ID.">
-      <div className="bar"><select value={st} onChange={(e) => setSt(e.target.value)}><option value="">All status</option>{STATUS.map((s) => <option key={s}>{s}</option>)}</select></div>
+      <div className="bar"><Select value={st} onChange={setSt} title="Status" options={[{ v: '', l: 'All status' }, ...STATUS.map((x) => ({ v: x, l: x }))]} /></div>
       {!rows ? <Spinner /> : !rows.length ? <Empty>No return requests.</Empty> : (
         <div className="tw"><table className="tbl"><thead><tr><th>Reference</th><th>Order</th><th>Date</th><th>Reason</th><th>Status</th><th>Refund</th></tr></thead>
           <tbody>{rows.map((r) => <tr key={r.id} onClick={() => open(r)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && open(r)}><td><b>{r.reference}</b></td><td>{r.order_id}</td><td>{fmtDT(r.created_at)}</td><td>{r.reason}</td><td><StatusBadge s={r.status} /></td><td>{r.refund_status ? <StatusBadge s={r.refund_status} /> : ''}</td></tr>)}</tbody></table></div>)}
@@ -46,9 +47,9 @@ export default function Returns() {
           {media.photos.length ? <><h4>Photos</h4><div className="imgs">{media.photos.filter(Boolean).map((u) => <a key={u} href={u} target="_blank" rel="noopener noreferrer" className="im"><img src={u} alt="" /></a>)}</div></> : null}
           <h4>Decision</h4>
           <div className="fgrid">
-            <Field label="Status"><select value={f.status} onChange={set('status')}>{STATUS.map((s) => <option key={s}>{s}</option>)}</select></Field>
-            <Field label="Resolution"><select value={f.resolution} onChange={set('resolution')}><option value="">-</option><option value="refund">Refund</option><option value="exchange">Exchange</option></select></Field>
-            <Field label="Refund status"><select value={f.refund_status} onChange={set('refund_status')}><option value="">-</option><option value="processing">processing</option><option value="paid">paid</option><option value="failed">failed</option></select></Field>
+            <Field label="Status"><Select value={f.status} onChange={setV('status')} title="Status" options={STATUS.map((x) => ({ v: x, l: x }))} /></Field>
+            <Field label="Resolution"><Select value={f.resolution} onChange={setV('resolution')} title="Resolution" options={[{ v: '', l: 'Not decided' }, { v: 'refund', l: 'Refund' }, { v: 'exchange', l: 'Exchange' }]} /></Field>
+            <Field label="Refund status"><Select value={f.refund_status} onChange={setV('refund_status')} title="Refund status" options={[{ v: '', l: 'Not started' }, { v: 'processing', l: 'Processing' }, { v: 'paid', l: 'Paid' }, { v: 'failed', l: 'Failed' }]} /></Field>
             <Field label="Refund amount (₹)"><input type="number" value={f.refund_amount} onChange={set('refund_amount')} /></Field>
             <Field label="Refund UTR / reference"><input value={f.refund_reference} maxLength={60} onChange={set('refund_reference')} /></Field>
             <label className="fld full"><span className="fl">Message to customer (shown in their return history)</span><textarea rows={2} maxLength={500} value={f.admin_note} onChange={set('admin_note')} /></label>

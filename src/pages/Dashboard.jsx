@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { fmtDT, money, waLink } from '../lib/format'
 import { Empty, Modal, Page, Spinner, StatusBadge, useToast } from '../components/ui'
+import { DatePicker, Select } from '../components/Pickers'
 
 /* ---------- dates (India time) ---------- */
 const ist = (d = new Date()) => new Date(d.getTime() + 330 * 60000).toISOString().slice(0, 10)
@@ -159,7 +160,7 @@ export default function Dashboard() {
     if (tab === 'orders') {
       const k = fq.trim().toLowerCase()
       const list = D.orders.filter((o) => (!fSt || o.status === fSt) && (!k || [o.id, o.who, nameOf(o)].some((x) => String(x).toLowerCase().includes(k))))
-      return (<><div className="bar"><input className="search" placeholder="Search order or customer" value={fq} onChange={(e) => setFq(e.target.value)} /><select value={fSt} onChange={(e) => setFSt(e.target.value)}><option value="">All status</option>{D.stats.map((s) => <option key={s.key} value={s.key}>{s.key.replace(/_/g, ' ')} ({s.n})</option>)}</select><span className="muted small">{list.length} orders</span></div><OrderList list={list} onPick={setQuick} /></>)
+      return (<><div className="bar"><input className="search" placeholder="Search order or customer" value={fq} onChange={(e) => setFq(e.target.value)} /><Select value={fSt} onChange={setFSt} title="Status" options={[{ v: '', l: 'All status' }, ...D.stats.map((x) => ({ v: x.key, l: `${x.key.replace(/_/g, ' ')} (${x.n})` }))]} /><span className="muted small">{list.length} orders</span></div><OrderList list={list} onPick={setQuick} /></>)
     }
     if (tab === 'products') return (<><p className="muted">Paid orders only. Tap a product to see its orders.</p><Table head={[['Product'], ['Sold', 1], ['Revenue', 1], ['Profit', 1], ['Margin', 1]]} empty="No sales in this period." rows={D.prods.map((p) => ({ key: p.key, cells: [p.name, p.qty, money(Math.round(p.rev)), p.unknown ? 'cost not set' : money(Math.round(p.rev - p.cost)), p.unknown ? '-' : pct(p.rev - p.cost, p.rev)], list: p.list, title: p.name }))} onRow={(r) => show(r.title, r.list)} /></>)
     if (tab === 'categories') return (<><p className="muted">Paid orders only. Tap a category to see its orders.</p><Table head={[['Category'], ['Sold', 1], ['Revenue', 1], ['Share', 1]]} empty="No sales in this period." rows={D.cats.map((c) => ({ key: c.key, cells: [c.name, c.qty, money(Math.round(c.rev)), pct(c.rev, D.rev)], list: c.list, title: c.name }))} onRow={(r) => show(`Category: ${r.title}`, r.list)} /></>)
@@ -189,7 +190,7 @@ export default function Dashboard() {
       {att && att4.some((x) => x[1] > 0) ? <div className="todo"><b>Needs attention</b>{att4.filter((x) => x[1] > 0).map(([l, n, to2]) => <Link key={l} to={to2}>{l}: <b>{n}</b></Link>)}</div> : null}
       <div className="range">
         <div className="chips">{PRESETS.map(([k, l]) => <button key={k} type="button" className={preset === k ? 'on' : ''} onClick={() => pick(k)}>{l}</button>)}</div>
-        <div className="dates"><label className="dt">From<input type="date" value={from} max={to} onChange={(e) => { setPreset(''); setFrom(e.target.value) }} /></label><label className="dt">To<input type="date" value={to} min={from} onChange={(e) => { setPreset(''); setTo(e.target.value) }} /></label></div>
+        <div className="dates"><div className="dt"><span>From</span><DatePicker value={from} max={to} onChange={(v) => { if (v) { setPreset(''); setFrom(v) } }} /></div><div className="dt"><span>To</span><DatePicker value={to} min={from} onChange={(v) => { if (v) { setPreset(''); setTo(v) } }} /></div></div>
       </div>
       <div className="tabsbar" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
       <div className="tabbody">{body()}</div>

@@ -3,10 +3,10 @@ import { supabase } from '../lib/supabase'
 import { audit } from '../lib/audit'
 import { useAuth } from '../lib/auth'
 import { fmtDT } from '../lib/format'
-import { Empty, Page, Spinner, useToast } from '../components/ui'
+import { Empty, Page, Spinner, useConfirm, useToast } from '../components/ui'
 
 export default function Admins() {
-  const toast = useToast(), { session } = useAuth()
+  const toast = useToast(), confirm = useConfirm(), { session } = useAuth()
   const [rows, setRows] = useState(null), [email, setEmail] = useState(''), [busy, setBusy] = useState(false)
   const load = async () => { const { data, error } = await supabase.rpc('ve_admin_list_admins'); if (error) toast.err(error.message); setRows(data || []) }
   useEffect(() => { load() }, []) // eslint-disable-line
@@ -17,7 +17,7 @@ export default function Admins() {
     audit('admin_add', { email }); toast.ok('Admin added. They must set up 2-step login on first login.'); setEmail(''); load()
   }
   const remove = async (r) => {
-    if (!window.confirm(`Remove admin ${r.email}?`)) return
+    if (!(await confirm({ title: 'Remove this admin?', text: `${r.email} will no longer be able to log in here.`, ok: 'Remove', danger: true }))) return
     const { error } = await supabase.rpc('ve_admin_remove_admin', { p_user: r.user_id })
     if (error) return toast.err(error.message)
     audit('admin_remove', { email: r.email }); toast.ok('Removed.'); load()

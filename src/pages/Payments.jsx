@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { audit } from '../lib/audit'
 import { fmtDT, money } from '../lib/format'
-import { Badge, Empty, Page, Spinner, StatusBadge, useToast } from '../components/ui'
+import { Badge, Empty, Page, Spinner, StatusBadge, useConfirm, useToast } from '../components/ui'
 
 function Gateway() {
-  const toast = useToast()
+  const toast = useToast(), confirm = useConfirm()
   const [g, setG] = useState(null), [keyId, setKeyId] = useState(''), [secret, setSecret] = useState(''), [hook, setHook] = useState(''), [on, setOn] = useState(false), [busy, setBusy] = useState(false)
   const load = async () => {
     const { data, error } = await supabase.rpc('ve_admin_get_gateway')
@@ -17,7 +17,7 @@ function Gateway() {
     if (on && !keyId.trim()) return toast.err('Enter the Razorpay Key ID before switching ON.')
     if (on && !g.has_secret && !secret.trim()) return toast.err('Enter the Razorpay Key Secret before switching ON.')
     if (on && !g.has_webhook && !hook.trim()) return toast.err('Enter the webhook secret before switching ON, so late payments are never lost.')
-    if (!on && g.enabled && !window.confirm('Switch OFF? Customers cannot place orders until you switch it ON again.')) return
+    if (!on && g.enabled && !(await confirm({ title: 'Switch online payment OFF?', text: 'Customers cannot place orders until you switch it ON again.', ok: 'Switch OFF', danger: true }))) return
     setBusy(true)
     const { error } = await supabase.rpc('ve_admin_set_gateway', { p_enabled: on, p_key_id: keyId, p_key_secret: secret, p_webhook: hook })
     setBusy(false)
