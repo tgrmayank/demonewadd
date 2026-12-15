@@ -1,4 +1,4 @@
-/* Own icon set: 20px grid, 1.5 stroke, square caps, sharp corners. Drawn for this panel. */
+/* Own icon set: 20px grid, 1.5 stroke, round caps. Drawn for this panel. */
 const P = {
   dashboard: <><rect x="3" y="3" width="6" height="8" /><rect x="11" y="3" width="6" height="4" /><rect x="11" y="9" width="6" height="8" /><rect x="3" y="13" width="6" height="4" /></>,
   orders: <><path d="M3 6.5 10 3l7 3.5v7L10 17l-7-3.5z" /><path d="M3 6.5 10 10l7-3.5M10 10v7" /></>,
@@ -23,7 +23,16 @@ const P = {
   logout: <path d="M8 3.5H4.5v13H8M8 10h9M14 7l3 3-3 3" />,
   menu: <path d="M3 5.5h14M3 10h14M3 14.5h14" />,
   close: <path d="M5 5l10 10M15 5 5 15" />,
+  calendar: <><rect x="3" y="4.5" width="14" height="12.5" rx="2" /><path d="M3 8.5h14M7 3v3M13 3v3" /></>,
+  chevl: <path d="M12 4.5 6.5 10l5.5 5.5" />,
+  chevr: <path d="M8 4.5 13.5 10 8 15.5" />,
+  chevd: <path d="M4.5 8 10 13.5 15.5 8" />,
+  check: <path d="m4.5 10.5 3.5 3.5 7.5-8" />,
+  upload: <><path d="M10 13V3.5M6.5 7 10 3.5 13.5 7" /><path d="M3.5 13v3.5h13V13" /></>,
+  trash: <><path d="M4 5.5h12M8 5.5V3.5h4v2M5.5 5.5l.7 11h7.6l.7-11" /><path d="M8.5 9v4.5M11.5 9v4.5" /></>,
+  plus: <path d="M10 4v12M4 10h12" />,
+  search: <><circle cx="9" cy="9" r="5" /><path d="m13 13 3.5 3.5" /></>,
 }
 export default function Icon({ n, size = 18 }) {
-  return <svg className="ico" width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" strokeLinejoin="miter" aria-hidden="true">{P[n]}</svg>
+  return <svg className="ico" width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P[n]}</svg>
 }

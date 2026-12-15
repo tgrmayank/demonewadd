@@ -1,13 +1,27 @@
 import Icon from './Icon'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
-const T = createContext(null)
+const T = createContext(null), C = createContext(null)
 export const useToast = () => useContext(T)
+/** Own confirm dialog: const ok = await useConfirm()({ title, text, ok: 'Delete', danger: true }) */
+export const useConfirm = () => useContext(C)
 export function ToastProvider({ children }) {
-  const [list, setList] = useState([])
+  const [list, setList] = useState([]), [ask, setAsk] = useState(null), done = useRef(null)
   const push = useCallback((msg, kind) => { const id = Math.random(); setList((l) => [...l, { id, msg, kind }]); setTimeout(() => setList((l) => l.filter((x) => x.id !== id)), 5000) }, [])
   const api = useMemo(() => ({ ok: (m) => push(m, 'ok'), err: (m) => push(String(m && m.message ? m.message : m), 'err') }), [push])
-  return <T.Provider value={api}>{children}<div className="toasts" role="status">{list.map((x) => <div key={x.id} className={'toast ' + x.kind}>{x.msg}</div>)}</div></T.Provider>
+  const confirm = useCallback((o) => new Promise((res) => { done.current = res; setAsk(o) }), [])
+  const close = (v) => { setAsk(null); if (done.current) done.current(v); done.current = null }
+  useEffect(() => {
+    if (!ask) return
+    const k = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(false) } }
+    window.addEventListener('keydown', k, true); return () => window.removeEventListener('keydown', k, true)
+  }, [ask]) // eslint-disable-line
+  return (
+    <T.Provider value={api}><C.Provider value={confirm}>{children}
+      <div className="toasts" role="status">{list.map((x) => <div key={x.id} className={'toast ' + x.kind}>{x.msg}</div>)}</div>
+      {ask ? <div className="sback cf" onMouseDown={(e) => e.target === e.currentTarget && close(false)}><div className="sheet cfm" role="alertdialog" aria-modal="true"><span className="grab" aria-hidden="true" /><h3>{ask.title || 'Are you sure?'}</h3>{ask.text ? <p className="muted">{ask.text}</p> : null}<div className="shf"><span className="grow" /><button type="button" className="btn" onClick={() => close(false)}>{ask.cancel || 'Cancel'}</button><button type="button" autoFocus className={'btn ' + (ask.danger ? 'dangerfill' : 'pri')} onClick={() => close(true)}>{ask.ok || 'Yes, continue'}</button></div></div></div> : null}
+    </C.Provider></T.Provider>
+  )
 }
 
 export function Modal({ title, onClose, children, wide, foot }) {

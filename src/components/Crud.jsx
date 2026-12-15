@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import DOMPurify from 'dompurify'
 import { supabase } from '../lib/supabase'
 import { audit } from '../lib/audit'
 import { fmtDT, toLocalInput } from '../lib/format'
-import { Badge, Empty, Modal, Page, Spinner, useToast } from './ui'
+import { Badge, Empty, Modal, Page, Spinner, useConfirm, useToast } from './ui'
 import { ImageInput, ImagesInput } from './ImageInput'
 import { JsonEditor } from './JsonForm'
+import { Chips, DateTimePicker, IconPicker, Select, SizePicker, Svg, SvgInput } from './Pickers'
+import { slugify } from '../lib/svg'
 
-export const Svg = ({ body, vb = '0 0 48 48', size = 30 }) => <svg width={size} height={size} viewBox={vb} fill="none" stroke="currentColor" strokeWidth="2" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(body || '', { USE_PROFILES: { svg: true } }) }} />
+export { Svg }
 
-const arr = (t) => ['list', 'images', 'multi'].includes(t)
+const arr = (t) => ['list', 'images', 'multi', 'sizes'].includes(t)
 const initial = (f, v) => {
   if (v === undefined || v === null) return f.type === 'bool' ? !!f.def : f.type === 'json' ? (f.def ?? {}) : arr(f.type) ? (f.type === 'list' ? '' : []) : (f.def ?? '')
   if (f.type === 'list') return (v || []).join(', ')
+  if (f.type === 'sizes') return Array.isArray(v) ? v : []
   if (f.type === 'datetime') return toLocalInput(v)
   if (f.type === 'number') return String(v)
   return v
@@ -23,6 +25,7 @@ const toDb = (f, v) => {
     case 'number': { if (v === '' || v == null) return null; const n = Number(v); return Number.isFinite(n) ? n : null }
     case 'list': { const a = String(v || '').split(/[,\n]/).map((x) => x.trim()).filter(Boolean); return !a.length && f.nullEmpty ? null : a }
     case 'images': case 'multi': return v || []
+    case 'sizes': { const a = Array.isArray(v) ? v : []; return !a.length && f.nullEmpty ? null : a }
     case 'json': return v
     case 'datetime': return v ? new Date(v).toISOString() : null
     default: { const s = String(v ?? '').trim(); return s === '' ? (f.nullable ? null : '') : s }
@@ -31,9 +34,9 @@ const toDb = (f, v) => {
 
 /** One generic editor for a database table: list, search, add, edit, delete. */
 export default function Crud({ table, pk, title, sub, fields, order = [], thumb, canCreate = true, canEdit = true, canDelete = true, stamp, bucket, searchKeys, wide = true }) {
-  const toast = useToast()
+  const toast = useToast(), confirm = useConfirm()
   const [rows, setRows] = useState(null), [q, setQ] = useState(''), [opts, setOpts] = useState({})
-  const [edit, setEdit] = useState(null), [form, setForm] = useState({}), [busy, setBusy] = useState(false)
+  const [edit, setEdit] = useState(null), [form, setForm] = useState({}), [busy, setBusy] = useState(false), [catMap, setCatMap] = useState({})
 
   const load = useCallback(async () => {
     let s = supabase.from(table).select('*')
@@ -51,6 +54,10 @@ export default function Crud({ table, pk, title, sub, fields, order = [], thumb,
     })
   }, []) // eslint-disable-line
 
+  useEffect(() => {
+    if (!fields.some((f) => f.type === 'sizes')) return
+    supabase.from('categories').select('id,sizes').then(({ data }) => setCatMap(Object.fromEntries((data || []).map((c) => [c.id, c.sizes || []]))))
+  }, []) // eslint-disable-line
   const optList = (f) => f.options ? f.options.map((o) => (typeof o === 'string' ? { v: o, l: o } : { v: o[0], l: o[1] })) : opts[f.key] || []
   const open = (row) => { setEdit(row || 'new'); setForm(Object.fromEntries(fields.map((f) => [f.key, initial(f, row ? row[f.key] : undefined)]))) }
   const set = (k, v) => setForm((s) => ({ ...s, [k]: v }))
@@ -58,6 +65,7 @@ export default function Crud({ table, pk, title, sub, fields, order = [], thumb,
   const save = async () => {
     const isNew = edit === 'new', payload = {}
     for (const f of fields) {
+      if (f.hidden) { if (isNew && f.slugFrom) { const b = slugify(form[f.slugFrom]); payload[f.key] = b || 'item-' + Math.random().toString(36).slice(2, 7) } continue }
       if (f.ro || (!isNew && f.lockOnEdit)) continue
       let v = toDb(f, form[f.key])
       if (f.upper && typeof v === 'string') v = v.toUpperCase().replace(/[^A-Z0-9]/g, '')
@@ -67,14 +75,15 @@ export default function Crud({ table, pk, title, sub, fields, order = [], thumb,
     }
     if (stamp) payload[stamp] = new Date().toISOString()
     setBusy(true)
-    const r = isNew ? await supabase.from(table).insert(payload) : await supabase.from(table).update(payload).eq(pk, edit[pk])
+    let r = isNew ? await supabase.from(table).insert(payload) : await supabase.from(table).update(payload).eq(pk, edit[pk])
+    if (isNew && r.error && r.error.code === '23505') { const sf = fields.find((f) => f.hidden && f.slugFrom); if (sf) { payload[sf.key] += '-' + Math.random().toString(36).slice(2, 5); r = await supabase.from(table).insert(payload) } }
     setBusy(false)
     if (r.error) return toast.err(r.error.message)
     audit(isNew ? 'create' : 'update', { table, key: isNew ? payload[pk] : edit[pk] })
     toast.ok('Saved.'); setEdit(null); load()
   }
   const del = async () => {
-    if (!window.confirm('Delete this permanently?')) return
+    if (!(await confirm({ title: 'Delete this?', text: 'This cannot be undone.', ok: 'Delete', danger: true }))) return
     setBusy(true); const { error } = await supabase.from(table).delete().eq(pk, edit[pk]); setBusy(false)
     if (error) return toast.err(error.message)
     audit('delete', { table, key: edit[pk] }); toast.ok('Deleted.'); setEdit(null); load()
@@ -93,27 +102,31 @@ export default function Crud({ table, pk, title, sub, fields, order = [], thumb,
     if (f.type === 'image') return v ? <img className="th" src={v} alt="" /> : ''
     if (f.type === 'images') return v && v[0] ? <img className="th" src={v[0]} alt="" /> : ''
     if (f.type === 'datetime') return fmtDT(v)
-    if (f.type === 'list') return (v || []).join(', ')
+    if (f.type === 'list' || f.type === 'sizes') return (v || []).join(', ') || (f.type === 'sizes' ? 'All sizes' : '')
     if (f.type === 'json') return ''
     return String(v ?? '').slice(0, 70)
   }
   const field = (f) => {
+    if (f.hidden) return null
     const dis = f.ro || (edit !== 'new' && f.lockOnEdit) || !canEdit && edit !== 'new', val = form[f.key]
     let el
     switch (f.type) {
       case 'bool': return <label key={f.key} className="jb"><input type="checkbox" disabled={dis} checked={!!val} onChange={(e) => set(f.key, e.target.checked)} /><span>{f.label}</span></label>
       case 'textarea': el = <textarea rows={f.rows || 4} disabled={dis} value={val} onChange={(e) => set(f.key, e.target.value)} />; break
       case 'number': el = <input type="number" step="any" disabled={dis} value={val} onChange={(e) => set(f.key, e.target.value)} />; break
-      case 'datetime': el = <input type="datetime-local" disabled={dis} value={val} onChange={(e) => set(f.key, e.target.value)} />; break
-      case 'select': el = <select disabled={dis} value={val ?? ''} onChange={(e) => set(f.key, e.target.value)}><option value="">{f.req ? 'Choose…' : '- none -'}</option>{optList(f).map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select>; break
-      case 'multi': el = <div className="chk">{optList(f).map((o) => <label key={o.v} className="jb"><input type="checkbox" disabled={dis} checked={(val || []).includes(o.v)} onChange={(e) => set(f.key, e.target.checked ? [...(val || []), o.v] : (val || []).filter((x) => x !== o.v))} /><span>{o.l}</span></label>)}</div>; break
+      case 'datetime': el = <DateTimePicker disabled={dis} value={val} onChange={(v) => set(f.key, v)} />; break
+      case 'select': el = <Select disabled={dis} value={val ?? ''} onChange={(v) => set(f.key, v)} title={f.label} placeholder={f.req ? 'Choose…' : 'None'} options={[...(f.req ? [] : [{ v: '', l: 'None' }]), ...optList(f)]} />; break
+      case 'multi': el = <Chips disabled={dis} options={optList(f)} value={val || []} onChange={(v) => set(f.key, v)} />; break
+      case 'sizes': el = <SizePicker disabled={dis} value={val} allowAll={f.allowAll} onChange={(v) => set(f.key, v)} catSizes={f.allowAll ? catMap[form.category_id] : null} extra={Object.values(catMap).flat()} />; break
+      case 'icon': el = <IconPicker disabled={dis} value={val} onChange={(v) => set(f.key, v)} />; break
       case 'image': el = <ImageInput value={val} onChange={(v) => set(f.key, v)} bucket={bucket || 'site-images'} folder={table} />; break
       case 'images': el = <ImagesInput value={val} onChange={(v) => set(f.key, v)} bucket={bucket || 'product-images'} folder={table} />; break
       case 'json': el = <JsonEditor value={val} onChange={(v) => set(f.key, v)} />; break
-      case 'svg': el = <><textarea rows={5} spellCheck={false} disabled={dis} value={val} onChange={(e) => set(f.key, e.target.value)} /><div className="svgp"><Svg body={val} vb={form.view_box || '0 0 48 48'} size={44} /></div></>; break
+      case 'svg': el = <SvgInput disabled={dis} value={val} onChange={(v) => set(f.key, v)} />; break
       default: el = <input disabled={dis} value={val ?? ''} maxLength={f.max || 500} onChange={(e) => set(f.key, e.target.value)} />
     }
-    return <label key={f.key} className={'fld' + (f.full || ['textarea', 'images', 'json', 'multi', 'image', 'svg'].includes(f.type) ? ' full' : '')}><span className="fl">{f.label}{f.req ? ' *' : ''}</span>{el}{f.hint ? <small className="muted">{f.hint}</small> : null}</label>
+    const custom = ['select', 'datetime', 'multi', 'sizes', 'icon', 'image', 'images', 'svg', 'json'].includes(f.type), Wrap = custom ? 'div' : 'label'
+    return <Wrap key={f.key} className={'fld' + (f.full || ['textarea', 'images', 'json', 'multi', 'image', 'svg', 'sizes'].includes(f.type) ? ' full' : '')}><span className="fl">{f.label}{f.req ? ' *' : ''}</span>{el}{f.hint ? <small className="muted">{f.hint}</small> : null}</Wrap>
   }
 
   return (
