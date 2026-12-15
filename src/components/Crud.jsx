@@ -105,7 +105,7 @@ export default function Crud({ table, pk, title, sub, fields, order = [], thumb,
       case 'textarea': el = <textarea rows={f.rows || 4} disabled={dis} value={val} onChange={(e) => set(f.key, e.target.value)} />; break
       case 'number': el = <input type="number" step="any" disabled={dis} value={val} onChange={(e) => set(f.key, e.target.value)} />; break
       case 'datetime': el = <input type="datetime-local" disabled={dis} value={val} onChange={(e) => set(f.key, e.target.value)} />; break
-      case 'select': el = <select disabled={dis} value={val ?? ''} onChange={(e) => set(f.key, e.target.value)}><option value="">{f.req ? 'Choose…' : '— none —'}</option>{optList(f).map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select>; break
+      case 'select': el = <select disabled={dis} value={val ?? ''} onChange={(e) => set(f.key, e.target.value)}><option value="">{f.req ? 'Choose…' : '- none -'}</option>{optList(f).map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select>; break
       case 'multi': el = <div className="chk">{optList(f).map((o) => <label key={o.v} className="jb"><input type="checkbox" disabled={dis} checked={(val || []).includes(o.v)} onChange={(e) => set(f.key, e.target.checked ? [...(val || []), o.v] : (val || []).filter((x) => x !== o.v))} /><span>{o.l}</span></label>)}</div>; break
       case 'image': el = <ImageInput value={val} onChange={(v) => set(f.key, v)} bucket={bucket || 'site-images'} folder={table} />; break
       case 'images': el = <ImagesInput value={val} onChange={(v) => set(f.key, v)} bucket={bucket || 'product-images'} folder={table} />; break
@@ -123,7 +123,7 @@ export default function Crud({ table, pk, title, sub, fields, order = [], thumb,
         <div className="tw"><table className="tbl"><thead><tr>{thumb ? <th /> : null}{cols.map((c) => <th key={c.key}>{c.label}</th>)}</tr></thead>
           <tbody>{shown.map((r) => <tr key={r[pk]} onClick={() => open(r)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && open(r)}>{thumb ? <td>{thumb(r)}</td> : null}{cols.map((c) => <td key={c.key}>{cell(c, r)}</td>)}</tr>)}</tbody></table></div>)}
       {edit ? (
-        <Modal wide={wide} title={edit === 'new' ? `Add — ${title}` : `Edit — ${title}`} onClose={() => setEdit(null)}
+        <Modal wide={wide} title={edit === 'new' ? `Add: ${title}` : `Edit: ${title}`} onClose={() => setEdit(null)}
           foot={<>{edit !== 'new' && canDelete ? <button className="btn danger" disabled={busy} onClick={del}>Delete</button> : <span />}<span className="grow" /><button className="btn" onClick={() => setEdit(null)}>Close</button>{canEdit || edit === 'new' ? <button className="btn pri" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button> : null}</>}>
           <div className="fgrid">{fields.map(field)}</div>
         </Modal>) : null}

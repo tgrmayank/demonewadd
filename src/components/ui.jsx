@@ -1,3 +1,4 @@
+import Icon from './Icon'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 
 const T = createContext(null)
@@ -18,7 +19,7 @@ export function Modal({ title, onClose, children, wide, foot }) {
   return (
     <div className="mback" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={'modal' + (wide ? ' wide' : '')} role="dialog" aria-modal="true" aria-label={title}>
-        <div className="mh"><h3>{title}</h3><button type="button" className="x" onClick={onClose} aria-label="Close">×</button></div>
+        <div className="mh"><h3>{title}</h3><button type="button" className="x" onClick={onClose} aria-label="Close"><Icon n="close" size={18} /></button></div>
         <div className="mb">{children}</div>
         {foot ? <div className="mf">{foot}</div> : null}
       </div>
@@ -29,10 +30,10 @@ export function Modal({ title, onClose, children, wide, foot }) {
 export const Page = ({ title, sub, actions, children }) => (
   <section className="page"><header className="ph"><div><h1>{title}</h1>{sub ? <p className="muted">{sub}</p> : null}</div><div className="pa">{actions}</div></header>{children}</section>
 )
-export const Spinner = () => <div className="spin" aria-label="Loading" />
+export const Spinner = () => <p className="loading" role="status">Loading</p>
 export const Empty = ({ children = 'Nothing here yet.' }) => <div className="empty">{children}</div>
-export const Badge = ({ kind = 'gray', children }) => <span className={'badge ' + kind}>{children}</span>
+export const Badge = ({ kind = 'gray', children }) => <span className={'badge ' + kind}><i />{children}</span>
 export const Field = ({ label, hint, children }) => <label className="fld"><span className="fl">{label}</span>{children}{hint ? <small className="muted">{hint}</small> : null}</label>
 
 const ST = { payment_pending: 'amber', placed: 'amber', confirmed: 'blue', packed: 'blue', shipped: 'violet', out_for_delivery: 'violet', delivered: 'green', cancelled: 'red', paid: 'green', failed: 'red', submitted: 'amber', pending: 'amber', approved: 'blue', rejected: 'red', processing: 'violet', completed: 'green' }
-export const StatusBadge = ({ s }) => <Badge kind={ST[s] || 'gray'}>{String(s || '–').replace(/_/g, ' ')}</Badge>
+export const StatusBadge = ({ s }) => <Badge kind={ST[s] || 'gray'}>{String(s || '-').replace(/_/g, ' ')}</Badge>
