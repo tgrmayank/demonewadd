@@ -15,12 +15,15 @@ import Security from './pages/Security'
 import Activity from './pages/Activity'
 import { Products, Categories, Coupons, PagesCms, Icons, Markets, MarketItems, States, Customers, Reviews, PayMethods } from './pages/Tables'
 
+// 2-step (QR) login is OFF. To turn it ON again set VITE_REQUIRE_MFA=true in Vercel and run the "ON" SQL.
+const NEED_MFA = import.meta.env.VITE_REQUIRE_MFA === 'true'
+
 export default function App() {
   const { loading, session, isAdmin, level, next, signOut } = useAuth()
   if (loading) return <div className="center"><Spinner /></div>
   if (!session) return <Login />
   if (!isAdmin) return <div className="center"><div className="card narrow"><h2>No access</h2><p className="muted">This account is not an admin.</p><button className="btn" onClick={signOut}>Log out</button></div></div>
-  if (level !== 'aal2') return next === 'aal2' ? <MfaVerify /> : <MfaEnroll />
+  if (NEED_MFA && level !== 'aal2') return next === 'aal2' ? <MfaVerify /> : <MfaEnroll />
   return (
     <Layout>
       <Routes>
