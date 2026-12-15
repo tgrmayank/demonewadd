@@ -18,7 +18,7 @@ export default function Security() {
   }
   return (
     <Page title="Security" sub="Your own login protection.">
-      <div className="card wide"><h3>Account</h3><p>Logged in as <b>{session.user.email}</b></p><p className="muted">2-step login (authenticator app) is ON. You are logged out automatically after 15 minutes without activity, or when the tab is closed.</p><button className="btn" onClick={signOut}>Log out now</button></div>
+      <div className="card wide"><h3>Account</h3><p>Logged in as <b>{session.user.email}</b></p><p className="muted">2-step login is OFF, so use a long, unique password. You are logged out automatically after 15 minutes without activity, or when the tab is closed.</p><button className="btn" onClick={signOut}>Log out now</button></div>
       <form className="card wide" onSubmit={change}><h3>Change password</h3>
         <label className="fld"><span className="fl">New password</span><input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></label>
         <label className="fld"><span className="fl">Repeat new password</span><input type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} /></label>
