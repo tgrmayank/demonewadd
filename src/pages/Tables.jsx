@@ -16,6 +16,9 @@ export const Products = () => <Crud table="products" pk="id" title="Products" su
   T('tag', 'Tag', { nullable: true }), T('badge', 'Badge', { nullable: true }),
   { key: 'description', label: 'Description', type: 'textarea', nullable: true },
   { key: 'sizes', label: 'Sizes', type: 'sizes', allowAll: true, nullEmpty: true, hint: 'Tap the sizes you sell, or choose All sizes.' },
+  N('weight_kg', 'Parcel weight (kg)', { hint: 'One piece. Used for shipping. Empty = default from Shipping settings.' }),
+  N('length_cm', 'Parcel length (cm)'), N('breadth_cm', 'Parcel breadth (cm)'),
+  N('height_cm', 'Parcel height (cm)', { hint: 'Height of one packed piece.' }),
   B('active', 'Visible on website', { def: true, list: true }), B('is_featured', 'Featured'), N('featured_order', 'Featured order'),
   B('is_new_arrival', 'New arrival'), N('new_arrival_order', 'New arrival order'), N('sort_order', 'Sort order'),
 ]} />

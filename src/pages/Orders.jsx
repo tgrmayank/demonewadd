@@ -60,7 +60,7 @@ export default function Orders() {
         const d = await shipApi('cancel', { orderId: cur.id })
         Object.assign(f, d.patch)
       } catch (e) {
-        if (!(await confirm({ title: 'Courier cancel nahi hua', text: e.message + ' Phir bhi order cancel karein? Shiprocket me khud check karna hoga.', ok: 'Cancel order', danger: true }))) return setBusy(false)
+        if (!(await confirm({ title: 'Courier was not cancelled', text: e.message + ' Cancel the order anyway? You will have to check Shiprocket yourself.', ok: 'Cancel order', danger: true }))) return setBusy(false)
       }
     }
     const patch = { status: f.status, status_message: f.status_message.trim() || null, current_location: f.current_location.trim() || null, courier: f.courier.trim() || null, awb: f.awb.trim() || null, eta: f.eta || null, admin_note: f.admin_note.trim() || null }

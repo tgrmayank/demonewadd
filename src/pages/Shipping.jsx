@@ -17,7 +17,7 @@ export default function Shipping() {
   useEffect(() => { load() }, []) // eslint-disable-line
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }))
   const save = async () => {
-    if (f.enabled && (!f.email?.trim() || (!g.has_password && !f.password))) return toast.err('ON karne se pehle API email aur password bharein.')
+    if (f.enabled && (!f.email?.trim() || (!g.has_password && !f.password))) return toast.err('Enter the API email and password before switching ON.')
     setBusy(true)
     const { error } = await supabase.rpc('ve_admin_set_shipping', {
       p_enabled: !!f.enabled, p_email: f.email || '', p_password: f.password, p_webhook: f.webhook, p_pickup: f.pickup_location || '',
@@ -39,14 +39,14 @@ export default function Shipping() {
           <h3>Shiprocket <Badge kind={g.enabled ? 'green' : 'red'}>{g.enabled ? 'ON' : 'OFF'}</Badge></h3>
           <label className="jb big"><input type="checkbox" checked={!!f.enabled} onChange={(e) => setF((s) => ({ ...s, enabled: e.target.checked }))} /><span>Shipping is {f.enabled ? 'ON' : 'OFF'}</span></label>
           <div className="fgrid">
-            <Field label="API user email" hint="Shiprocket > Settings > API wala user"><input value={f.email || ''} onChange={set('email')} autoComplete="off" /></Field>
-            <Field label={g.has_password ? 'API password (saved)' : 'API password'}><input type="password" value={f.password || ''} onChange={set('password')} placeholder={g.has_password ? 'Khali chhodne par purana rahega' : ''} autoComplete="new-password" /></Field>
-            <Field label="Pickup location name" hint="Shiprocket me jo naam hai, bilkul wahi"><input value={f.pickup_location || ''} onChange={set('pickup_location')} /></Field>
+            <Field label="API user email" hint="The user created in Shiprocket > Settings > API"><input value={f.email || ''} onChange={set('email')} autoComplete="off" /></Field>
+            <Field label={g.has_password ? 'API password (saved)' : 'API password'}><input type="password" value={f.password || ''} onChange={set('password')} placeholder={g.has_password ? 'Leave empty to keep the saved password' : ''} autoComplete="new-password" /></Field>
+            <Field label="Pickup location name" hint="Exactly the same name as in Shiprocket"><input value={f.pickup_location || ''} onChange={set('pickup_location')} /></Field>
             <Field label="Default weight (kg)"><input type="number" step="0.1" value={f.weight_kg ?? ''} onChange={set('weight_kg')} /></Field>
             <Field label="Default length (cm)"><input type="number" value={f.length_cm ?? ''} onChange={set('length_cm')} /></Field>
             <Field label="Default breadth (cm)"><input type="number" value={f.breadth_cm ?? ''} onChange={set('breadth_cm')} /></Field>
             <Field label="Default height (cm)"><input type="number" value={f.height_cm ?? ''} onChange={set('height_cm')} /></Field>
-            <Field label={g.has_webhook ? 'Webhook token (saved)' : 'Webhook token'} hint="Generate karein, copy karein, phir Save"><input value={f.webhook || ''} onChange={set('webhook')} autoComplete="off" placeholder={g.has_webhook ? 'Khali chhodne par purana rahega' : ''} /></Field>
+            <Field label={g.has_webhook ? 'Webhook token (saved)' : 'Webhook token'} hint="Generate, copy, then Save"><input value={f.webhook || ''} onChange={set('webhook')} autoComplete="off" placeholder={g.has_webhook ? 'Leave empty to keep the saved token' : ''} /></Field>
           </div>
           <p className="muted small">Webhook URL: <code>{HOOK_URL}</code></p>
           <div className="bar">
