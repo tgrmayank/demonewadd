@@ -20,7 +20,7 @@ export default function ShipBox({ order, onChange }) {
     await load(); setBusy(false)
   }
   const cancel = async () => {
-    if (await confirm({ title: 'Courier shipment cancel karein?', text: 'Shiprocket par shipment cancel hoga. Store order cancel nahi hoga.', ok: 'Cancel shipment', danger: true })) run('cancel', 'Shipment cancelled.')
+    if (await confirm({ title: 'Cancel courier shipment?', text: 'The shipment will be cancelled on Shiprocket. The store order will not be cancelled.', ok: 'Cancel shipment', danger: true })) run('cancel', 'Shipment cancelled.')
   }
 
   if (!info) return <><h4>Shipping</h4>{err ? <p className="muted">{err}</p> : <Spinner />}</>
@@ -34,7 +34,7 @@ export default function ShipBox({ order, onChange }) {
           <p>{s.courier} · AWB <code>{s.awb}</code> {s.last_status ? `· ${s.last_status}` : ''}</p>
           <div className="bar">
             {s.label_url && s.label_url !== 'redo' ? <a className="btn sm" href={s.label_url} target="_blank" rel="noopener noreferrer">Print label</a> : null}
-            <button type="button" className="btn sm" disabled={busy} onClick={() => run('label', 'Pickup aur label done.')}>Pickup / label dobara</button>
+            <button type="button" className="btn sm" disabled={busy} onClick={() => run('label', 'Pickup and label done.')}>Retry pickup / label</button>
             <button type="button" className="btn sm" disabled={busy} onClick={cancel}>Cancel shipment</button>
           </div>
         </>
@@ -44,9 +44,10 @@ export default function ShipBox({ order, onChange }) {
             {[['weight', 'Weight (kg)'], ['length', 'Length (cm)'], ['breadth', 'Breadth (cm)'], ['height', 'Height (cm)']].map(([k, l]) => (
               <Field key={k} label={l}><input type="number" min="0" step="0.1" value={box[k] ?? ''} onChange={(e) => setBox((b) => ({ ...b, [k]: e.target.value }))} /></Field>))}
           </div>
-          <button type="button" className="btn pri" disabled={busy} onClick={() => run('ship', 'Order Shiprocket ko bhej diya.', { box })}>{busy ? 'Bhej raha hai…' : s?.shipment_id ? 'Courier assign dobara karein' : 'Ship'}</button>
+          <p className="muted small">Filled automatically from the products in this order. You can change it before shipping.</p>
+          <button type="button" className="btn pri" disabled={busy} onClick={() => run('ship', 'Order sent to Shiprocket.', { box })}>{busy ? 'Sending…' : s?.shipment_id ? 'Retry courier assignment' : 'Ship'}</button>
         </>
-      ) : <p className="muted">{info.enabled ? 'Ship button sirf paid aur confirmed / packed order par aata hai.' : 'Shipping OFF hai (Shipping settings).'}</p>}
+      ) : <p className="muted">{info.enabled ? 'The Ship button appears only on paid orders that are confirmed or packed.' : 'Shipping is OFF (see Shipping settings).'}</p>}
       {s?.shipment_id && !s.awb ? <button type="button" className="btn sm" disabled={busy} onClick={cancel}>Cancel shipment</button> : null}
       {err ? <p className="muted" role="alert">{err}</p> : null}
     </>
