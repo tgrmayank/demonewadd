@@ -4,7 +4,7 @@ import { useAuth } from '../lib/auth'
 import Icon from './Icon'
 
 const NAV = [
-  ['Overview', [['/', 'dashboard', 'Dashboard'], ['/orders', 'orders', 'Orders'], ['/returns', 'returns', 'Returns'], ['/payments', 'payments', 'Payments']]],
+  ['Overview', [['/', 'dashboard', 'Dashboard'], ['/orders', 'orders', 'Orders'], ['/returns', 'returns', 'Returns'], ['/payments', 'payments', 'Payments'], ['/shipping', 'pin', 'Shipping']]],
   ['Catalog', [['/products', 'products', 'Products'], ['/categories', 'categories', 'Categories'], ['/coupons', 'coupons', 'Coupons']]],
   ['Website', [['/content', 'content', 'Home and settings'], ['/texts', 'texts', 'All texts'], ['/pages', 'pages', 'Policy pages'], ['/icons', 'icons', 'Icons'], ['/markets', 'markets', 'Map markets'], ['/market-items', 'pin', 'Market items'], ['/states', 'flag', 'States'], ['/pay-methods', 'wallet', 'Payment labels']]],
   ['People', [['/customers', 'user', 'Customers'], ['/reviews', 'star', 'Reviews']]],
