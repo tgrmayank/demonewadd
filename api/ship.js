@@ -22,7 +22,7 @@ async function call(path, { token, body, method = 'POST' } = {}) {
 }
 
 async function login(sb, g) {
-  if (!g.email || !g.password) throw new Bad('Shipping settings me API email aur password save karein.')
+  if (!g.email || !g.password) throw new Bad('Save the API email and password in Shipping settings.')
   const d = await call('/auth/login', { body: { email: g.email, password: g.password } })
   if (!d.token) throw new Bad('Shiprocket login failed.')
   must(await sb.from('shipping_gateway').update({ token: d.token, token_at: new Date().toISOString() }).eq('id', 1))
@@ -47,12 +47,12 @@ async function claim(sb, id) {
   const row = await rowOf(sb, id)
   if (!row) {
     const { error } = await sb.from('shipments').insert({ order_id: id, last_status: 'WORKING' })
-    if (error) throw new Bad('Ye order abhi process ho raha hai. 1 minute baad dekhein.', 409)
+    if (error) throw new Bad('This order is being processed. Check again in 1 minute.', 409)
     return { order_id: id }
   }
-  if (row.last_status === 'WORKING' && Date.now() - new Date(row.updated_at).getTime() < 90000) throw new Bad('Ye order abhi process ho raha hai. 1 minute baad dekhein.', 409)
+  if (row.last_status === 'WORKING' && Date.now() - new Date(row.updated_at).getTime() < 90000) throw new Bad('This order is being processed. Check again in 1 minute.', 409)
   const got = must(await sb.from('shipments').update({ last_status: 'WORKING', updated_at: new Date().toISOString() }).eq('order_id', id).eq('updated_at', row.updated_at).select())
-  if (!got.length) throw new Bad('Ye order abhi process ho raha hai.', 409)
+  if (!got.length) throw new Bad('This order is being processed.', 409)
   return row
 }
 
@@ -62,16 +62,36 @@ async function pickupAndLabel(sb, g, id, shipmentId) {
   try {
     const l = await api(sb, g, '/courier/generate/label', { shipment_id: [Number(shipmentId)] })
     if (l.label_url) await setRow(sb, id, { label_url: l.label_url })
-    else warnings.push('Label abhi nahi bana.')
+    else warnings.push('The label is not ready yet.')
   } catch (e) { warnings.push('Label: ' + e.message) }
   return warnings
 }
 
+/* weight adds up, pieces are stacked (height adds up), length and breadth use the biggest item.
+   A product with an empty field uses the default from Shipping settings. */
+async function parcel(sb, g, orderId) {
+  const items = must(await sb.from('order_items').select('product_id, qty').eq('order_id', orderId))
+  const ids = items.map((i) => i.product_id).filter(Boolean)
+  const list = ids.length ? must(await sb.from('products').select('id, weight_kg, length_cm, breadth_cm, height_cm').in('id', ids)) : []
+  const byId = Object.fromEntries(list.map((p) => [p.id, p]))
+  let weight = 0, length = 0, breadth = 0, height = 0
+  for (const i of items) {
+    const p = byId[i.product_id] || {}, v = (k) => (Number(p[k]) > 0 ? Number(p[k]) : Number(g[k])), q = Number(i.qty) || 1
+    weight += v('weight_kg') * q
+    height += v('height_cm') * q
+    length = Math.max(length, v('length_cm'))
+    breadth = Math.max(breadth, v('breadth_cm'))
+  }
+  const r = (n) => Math.round(n * 100) / 100
+  return items.length ? { weight: r(weight), length: r(length), breadth: r(breadth), height: r(height) }
+    : { weight: g.weight_kg, length: g.length_cm, breadth: g.breadth_cm, height: g.height_cm }
+}
+
 async function ship(sb, g, order, box) {
-  if (!g.enabled) throw new Bad('Shipping OFF hai. Shipping settings me ON karein.')
-  if (order.payment_status !== 'paid') throw new Bad('Payment paid nahi hai.')
-  if (!['confirmed', 'packed'].includes(order.status)) throw new Bad('Sirf confirmed / packed order ship ho sakta hai.')
-  const num = (v) => { const n = Number(v); if (!(n > 0 && n < 1000)) throw new Bad('Weight aur box size sahi bharein.'); return n }
+  if (!g.enabled) throw new Bad('Shipping is OFF. Switch it ON in Shipping settings.')
+  if (order.payment_status !== 'paid') throw new Bad('This order is not paid.')
+  if (!['confirmed', 'packed'].includes(order.status)) throw new Bad('Only confirmed or packed orders can be shipped.')
+  const num = (v) => { const n = Number(v); if (!(n > 0 && n < 1000)) throw new Bad('Enter a valid weight and box size.'); return n }
   const size = { weight: num(box.weight), length: num(box.length), breadth: num(box.breadth), height: num(box.height) }
 
   const id = String(order.id)
@@ -81,7 +101,7 @@ async function ship(sb, g, order, box) {
     if (!shipmentId) {
       const a = typeof order.address === 'string' ? JSON.parse(order.address) : order.address || {}
       const items = must(await sb.from('order_items').select('*').eq('order_id', order.id))
-      if (!items.length) throw new Bad('Order me koi item nahi hai.')
+      if (!items.length) throw new Bad('This order has no items.')
       const { data: u } = await sb.auth.admin.getUserById(order.user_id)
       const phone = String(a.phone || order.phone || '').replace(/\D/g, '').slice(-10)
       const ist = new Date(new Date(order.created_at).getTime() + 19800000).toISOString()
@@ -99,7 +119,7 @@ async function ship(sb, g, order, box) {
         payment_method: 'Prepaid', sub_total: Number(order.total),
         ...size,
       })
-      if (!d.shipment_id) throw new Bad('Shiprocket: ' + (d.message || 'order nahi bana'))
+      if (!d.shipment_id) throw new Bad('Shiprocket: ' + (d.message || 'order was not created'))
       srId = String(d.order_id); shipmentId = String(d.shipment_id)
       await setRow(sb, id, { sr_order_id: srId, shipment_id: shipmentId, label_url: null })
     }
@@ -107,7 +127,7 @@ async function ship(sb, g, order, box) {
       const d = await api(sb, g, '/courier/assign/awb', { shipment_id: Number(shipmentId) })
       awb = d.response?.data?.awb_code
       courier = d.response?.data?.courier_name
-      if (!awb) throw new Bad('Courier assign nahi hua: ' + (d.response?.data?.awb_assign_error || d.message || 'wallet balance aur pincode check karein'))
+      if (!awb) throw new Bad('Courier was not assigned: ' + (d.response?.data?.awb_assign_error || d.message || 'check wallet balance and pincode'))
       await setRow(sb, id, { awb, courier })
     }
   } catch (e) {
@@ -140,25 +160,25 @@ export const POST = async (request) => {
 
     const b = await request.json().catch(() => ({}))
     const g = must(await sb.from('shipping_gateway').select('*').eq('id', 1).maybeSingle())
-    if (!g) throw new Bad('Pehle shiprocket.sql run karein.')
+    if (!g) throw new Bad('Run shiprocket.sql first.')
     if (b.action === 'test') { await login(sb, g); return json({ ok: true }) }
 
     const order = must(await sb.from('orders').select('*').eq('id', String(b.orderId || '')).maybeSingle())
     if (!order) throw new Bad('Order not found.', 404)
     if (b.action === 'info') {
-      return json({ shipment: await rowOf(sb, String(order.id)), enabled: g.enabled, box: { weight: g.weight_kg, length: g.length_cm, breadth: g.breadth_cm, height: g.height_cm } })
+      return json({ shipment: await rowOf(sb, String(order.id)), enabled: g.enabled, box: await parcel(sb, g, order.id) })
     }
     if (b.action === 'ship') return json(await ship(sb, g, order, b.box || {}))
     if (b.action === 'cancel') return json(await cancel(sb, g, order))
     if (b.action === 'label') {
       const row = await rowOf(sb, String(order.id))
-      if (!row?.awb) throw new Bad('Pehle order ship karein.')
+      if (!row?.awb) throw new Bad('Ship the order first.')
       return json({ patch: {}, warnings: await pickupAndLabel(sb, g, String(order.id), row.shipment_id) })
     }
     throw new Bad('Unknown action.')
   } catch (e) {
     if (e instanceof Bad) return json({ error: e.message }, e.status === 401 && !/login again/.test(e.message) ? 502 : e.status)
     console.error(e)
-    return json({ error: 'Kuch galat hua. Vercel logs dekhein.' }, 500)
+    return json({ error: 'Something went wrong. Check the Vercel logs.' }, 500)
   }
 }
