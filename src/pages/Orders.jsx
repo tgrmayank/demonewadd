@@ -5,6 +5,8 @@ import { audit } from '../lib/audit'
 import { fmtDT, money, waLink } from '../lib/format'
 import { Empty, Field, Modal, Page, Spinner, StatusBadge, useConfirm, useToast } from '../components/ui'
 import { DatePicker, Select } from '../components/Pickers'
+import ShipBox from '../components/ShipBox'
+import { shipApi } from '../lib/ship'
 
 const STATUSES = ['payment_pending', 'confirmed', 'packed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled']
 const addrText = (a) => {
@@ -53,6 +55,14 @@ export default function Orders() {
   const save = async () => {
     if (f.status === 'cancelled' && cur.payment_status === 'paid' && !(await confirm({ title: 'This order is already paid', text: 'Cancelling does not refund the money. Refund it in the Razorpay dashboard.', ok: 'Cancel order', danger: true }))) return
     setBusy(true)
+    if (f.status === 'cancelled' && cur.status !== 'cancelled') {
+      try {
+        const d = await shipApi('cancel', { orderId: cur.id })
+        Object.assign(f, d.patch)
+      } catch (e) {
+        if (!(await confirm({ title: 'Courier cancel nahi hua', text: e.message + ' Phir bhi order cancel karein? Shiprocket me khud check karna hoga.', ok: 'Cancel order', danger: true }))) return setBusy(false)
+      }
+    }
     const patch = { status: f.status, status_message: f.status_message.trim() || null, current_location: f.current_location.trim() || null, courier: f.courier.trim() || null, awb: f.awb.trim() || null, eta: f.eta || null, admin_note: f.admin_note.trim() || null }
     const { error } = await supabase.from('orders').update(patch).eq('id', cur.id)
     setBusy(false)
@@ -81,6 +91,7 @@ export default function Orders() {
           <div className="kv"><div><span>Placed</span><b>{fmtDT(cur.created_at)}</b></div><div><span>Total</span><b>{cur.total != null ? money(cur.total) : '-'}</b></div><div><span>Subtotal / discount</span><b>{money(cur.subtotal)} / {money(cur.discount)}</b></div><div><span>Payment</span><b><StatusBadge s={cur.payment_status} /></b></div>{cur.coupon_code ? <div><span>Coupon</span><b>{cur.coupon_code}</b></div> : null}</div>
           <h4>Items</h4><ul className="plain">{(cur.order_items || []).map((i) => <li key={i.id}>{i.name}{i.size ? ` · ${i.size}` : ''} × {i.qty} - {money(i.unit_price)}</li>)}</ul>
           <h4>Delivery address</h4><pre className="addr">{addrText(cur.address)}</pre>
+          <ShipBox key={cur.id} order={cur} onChange={(p) => { setF((s) => ({ ...s, ...p })); setCur((c) => c && { ...c, ...p }); load() }} />
           <h4>Update order</h4>
           <div className="fgrid">
             <Field label="Status"><Select value={f.status} onChange={setV('status')} title="Status" options={STATUSES.map((x) => ({ v: x, l: x.replace(/_/g, ' ') }))} /></Field>
