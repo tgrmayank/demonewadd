@@ -7,6 +7,7 @@ import { MfaEnroll, MfaVerify } from './pages/Mfa'
 import Dashboard from './pages/Dashboard'
 import Orders from './pages/Orders'
 import Returns from './pages/Returns'
+import Shipping from './pages/Shipping'
 import Payments from './pages/Payments'
 import Content from './pages/Content'
 import Texts from './pages/Texts'
@@ -31,6 +32,7 @@ export default function App() {
         <Route path="/" element={<Dashboard />} />
         <Route path="/orders" element={<Orders />} />
         <Route path="/returns" element={<Returns />} />
+        <Route path="/shipping" element={<Shipping />} />
         <Route path="/payments" element={<Payments />} />
         <Route path="/products" element={<Products />} />
         <Route path="/categories" element={<Categories />} />
