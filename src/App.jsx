@@ -1,4 +1,7 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { usePerms } from './lib/perms.jsx'
+import Staff from './pages/Staff'
+import MailSettings from './pages/MailSettings'
 import { useAuth } from './lib/auth'
 import { Spinner } from './components/ui'
 import Layout from './components/Layout'
@@ -22,10 +25,16 @@ const NEED_MFA = import.meta.env.VITE_REQUIRE_MFA === 'true'
 
 export default function App() {
   const { loading, session, isAdmin, level, next, signOut } = useAuth()
-  if (loading) return <div className="center"><Spinner /></div>
+  const { loading: permLoading, allowed } = usePerms(), loc = useLocation()
+  if (loading || (session && isAdmin && permLoading)) return <div className="center"><Spinner /></div>
   if (!session) return <Login />
   if (!isAdmin) return <div className="center"><div className="card narrow"><h2>No access</h2><p className="muted">This account is not an admin.</p><button className="btn" onClick={signOut}>Log out</button></div></div>
   if (NEED_MFA && level !== 'aal2') return next === 'aal2' ? <MfaVerify /> : <MfaEnroll />
+  if (!allowed(loc.pathname)) {
+    const first = ['/', '/orders', '/returns', '/products', '/customers', '/reviews', '/content', '/security'].find(allowed)
+    if (first && first !== loc.pathname) return <Navigate to={first} replace />
+    return <Layout><div className="empty">You do not have access to this page.</div></Layout>
+  }
   return (
     <Layout>
       <Routes>
@@ -47,6 +56,8 @@ export default function App() {
         <Route path="/pay-methods" element={<PayMethods />} />
         <Route path="/customers" element={<Customers />} />
         <Route path="/reviews" element={<Reviews />} />
+        <Route path="/staff" element={<Staff />} />
+        <Route path="/mail" element={<MailSettings />} />
         <Route path="/admins" element={<Admins />} />
         <Route path="/security" element={<Security />} />
         <Route path="/activity" element={<Activity />} />
