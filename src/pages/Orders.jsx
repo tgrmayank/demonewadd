@@ -7,6 +7,7 @@ import { Empty, Field, Modal, Page, Spinner, StatusBadge, useConfirm, useToast }
 import { DatePicker, Select } from '../components/Pickers'
 import ShipBox from '../components/ShipBox'
 import { shipApi } from '../lib/ship'
+import { mailApi } from '../lib/mailApi'
 
 const STATUSES = ['payment_pending', 'confirmed', 'packed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled']
 const addrText = (a) => {
@@ -67,7 +68,7 @@ export default function Orders() {
     const { error } = await supabase.from('orders').update(patch).eq('id', cur.id)
     setBusy(false)
     if (error) return toast.err(error.message)
-    audit('order_update', { order: cur.id, status: patch.status }); toast.ok('Order updated. The customer sees it in My Orders.'); setCur(null); load()
+    audit('order_update', { order: cur.id, status: patch.status }); if (patch.status !== cur.status) mailApi('order_status', { orderId: cur.id }).catch(() => {}); toast.ok('Order updated. The customer sees it in My Orders.'); setCur(null); load()
   }
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value })), setV = (k) => (v) => setF((s) => ({ ...s, [k]: v }))
 
