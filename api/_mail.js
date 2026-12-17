@@ -1,6 +1,7 @@
 /* Shared server code for sending emails (Resend). Not a route: the file name starts with "_". */
 import { createClient } from '@supabase/supabase-js'
 import { DEFAULTS, STATUS_KEY, buildVars, renderMail, resolveBiz } from '../src/lib/mailTemplate.js'
+import { ICONS } from '../src/lib/mailIcons.js'
 
 export const svc = () => createClient(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
 export const json = (b, s = 200, h = {}) => new Response(JSON.stringify(b), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...h } })
@@ -25,13 +26,14 @@ export async function getTemplate(sb, key) {
 }
 
 /* low level: one email through Resend */
-export async function resendSend(settings, { to, subject, html, text }) {
+export async function resendSend(settings, { to, subject, html, text, cids = [] }) {
+  const inline = cids.filter((c) => ICONS[c])
   if (settings.provider === 'gmail') {
     if (!settings.smtp_user || !settings.smtp_pass) throw new Bad('Enter the Gmail address and App Password in Email settings.')
     const nodemailer = (await import('nodemailer')).default
     const tr = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: settings.smtp_user, pass: settings.smtp_pass }, connectionTimeout: 12000, socketTimeout: 15000 })
     try {
-      const i = await tr.sendMail({ from: { name: (settings.from_name || '').replace(/[<>"]/g, '') || 'Verma Emporium', address: settings.smtp_user }, to, subject, html, text, ...(settings.reply_to ? { replyTo: settings.reply_to } : {}) })
+      const i = await tr.sendMail({ from: { name: (settings.from_name || '').replace(/[<>"]/g, '') || 'Verma Emporium', address: settings.smtp_user }, to, subject, html, text, attachments: inline.map((c) => ({ filename: c + '.png', content: ICONS[c], encoding: 'base64', cid: c, contentType: 'image/png' })), ...(settings.reply_to ? { replyTo: settings.reply_to } : {}) })
       return i.messageId || ''
     } catch (e) { throw new Bad('Gmail: ' + String(e.message || e).slice(0, 160), 502) }
   }
@@ -42,7 +44,7 @@ export async function resendSend(settings, { to, subject, html, text }) {
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST', signal: AbortSignal.timeout(15000),
     headers: { 'content-type': 'application/json', authorization: 'Bearer ' + settings.resend_key },
-    body: JSON.stringify({ from: `${(settings.from_name || '').replace(/[<>"]/g, '') || 'Verma Emporium'} <${fromAddr}>`, to: [to], subject, html, text, ...(settings.reply_to ? { reply_to: settings.reply_to } : {}) }),
+    body: JSON.stringify({ from: `${(settings.from_name || '').replace(/[<>"]/g, '') || 'Verma Emporium'} <${fromAddr}>`, to: [to], subject, html, text, attachments: inline.map((c) => ({ filename: c + '.png', content: ICONS[c], content_id: c, content_type: 'image/png' })), ...(settings.reply_to ? { reply_to: settings.reply_to } : {}) }),
   })
   const d = await r.json().catch(() => ({}))
   if (!r.ok) throw new Bad('Resend: ' + (d.message || d.error || r.status), 502)
