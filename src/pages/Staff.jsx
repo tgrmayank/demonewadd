@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { staffApi } from '../lib/mailApi'
 import { fmtDT } from '../lib/format'
+import { confirmTwice } from '../lib/confirmTwice'
 import { ALL_PERMS, PERM_GROUPS } from '../lib/perms'
 import { Badge, Empty, Field, Modal, Page, Spinner, useConfirm, useToast } from '../components/ui'
 
@@ -73,13 +74,13 @@ function Detail({ s, confirm, onClose, onChange }) {
   const run = async (fn, ok, close = true) => { setBusy(true); try { await fn(); toast.ok(ok); if (close) onChange() } catch (e) { toast.err(e.message) } setBusy(false) }
   const logins = (act || []).filter((r) => r.action === 'login'), changes = (act || []).filter((r) => r.action !== 'login')
   return <Modal wide title={s.name || s.email} onClose={onClose} foot={<>
-    <button className="btn danger" disabled={busy} onClick={async () => { if (await confirm({ title: 'Delete this staff member?', text: `${s.email} will lose access and the login is removed. Their past activity stays in the Activity log.`, ok: 'Delete', danger: true })) run(() => staffApi('remove', { userId: s.user_id }), 'Deleted.') }}>Delete</button>
+    <button className="btn danger" disabled={busy} onClick={async () => { if (await confirmTwice(confirm, { title: 'Delete this staff member?', text: `${s.email} will lose access and the login is removed. Their past activity stays in the Activity log.`, ok: 'Delete', danger: true })) run(() => staffApi('remove', { userId: s.user_id }), 'Deleted.') }}>Delete</button>
     <span className="grow" /><button className="btn" onClick={onClose}>Close</button>
     <button className="btn pri" disabled={busy || !perms.length} onClick={() => run(() => staffApi('update', { userId: s.user_id, name, permissions: perms }), 'Saved.')}>Save changes</button></>}>
     <div className="kv"><div><span>Email</span><b>{s.email}</b></div><div><span>Added</span><b>{fmtDT(s.created_at)}</b></div><div><span>Last login</span><b>{logins[0] ? fmtDT(logins[0].at) : 'Never'}</b></div><div><span>Actions done</span><b>{act ? changes.length : '…'}</b></div></div>
-    <label className="jb big"><input type="checkbox" checked={!!s.active} disabled={busy} onChange={(e) => run(() => staffApi('update', { userId: s.user_id, active: e.target.checked }), e.target.checked ? 'Access switched ON.' : 'Access switched OFF. They are logged out.')} /><span>Login is {s.active ? 'ON' : 'OFF'}</span></label>
+    <label className="jb big"><input type="checkbox" checked={!!s.active} disabled={busy} onChange={async (e) => { const on = e.target.checked; if (await confirmTwice(confirm, { title: on ? 'Switch this login ON?' : 'Switch this login OFF?', text: s.email + (on ? ' will be able to log in again.' : ' will be logged out and cannot log in.'), danger: !on })) run(() => staffApi('update', { userId: s.user_id, active: on }), on ? 'Access switched ON.' : 'Access switched OFF. They are logged out.') }} /><span>Login is {s.active ? 'ON' : 'OFF'}</span></label>
     <div className="fgrid"><Field label="Name"><input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} /></Field>
-      <Field label="New password" hint="Leave empty to keep the current one."><div className="pwrow"><input type="text" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="off" /><button type="button" className="btn" onClick={() => setPw(genPw())}>Generate</button><button type="button" className="btn" disabled={busy || !pw} onClick={() => run(() => staffApi('password', { userId: s.user_id, password: pw }), 'Password changed. Copy it and share it.', false)}>Set</button></div></Field></div>
+      <Field label="New password" hint="Leave empty to keep the current one."><div className="pwrow"><input type="text" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="off" /><button type="button" className="btn" onClick={() => setPw(genPw())}>Generate</button><button type="button" className="btn" disabled={busy || !pw} onClick={async () => { if (await confirmTwice(confirm, { title: 'Change this password?', text: 'The old password for ' + s.email + ' stops working.' })) run(() => staffApi('password', { userId: s.user_id, password: pw }), 'Password changed. Copy it and share it.', false) }}>Set</button></div></Field></div>
     <h4>Allowed pages</h4>
     <PermBox value={perms} onChange={setPerms} />
     <h4>What this person did</h4>
