@@ -31,6 +31,8 @@ const P = {
   upload: <><path d="M10 13V3.5M6.5 7 10 3.5 13.5 7" /><path d="M3.5 13v3.5h13V13" /></>,
   trash: <><path d="M4 5.5h12M8 5.5V3.5h4v2M5.5 5.5l.7 11h7.6l.7-11" /><path d="M8.5 9v4.5M11.5 9v4.5" /></>,
   plus: <path d="M10 4v12M4 10h12" />,
+  mail: <><rect x="2.5" y="4.5" width="15" height="11" rx="1.5" /><path d="m3 5.5 7 5.5 7-5.5" /></>,
+  staff: <><circle cx="7.5" cy="7" r="2.7" /><path d="M2.5 16c.4-3 2.4-4.4 5-4.4s4.6 1.4 5 4.4" /><circle cx="14" cy="7.6" r="2.2" /><path d="M13.6 11.8c2.2-.2 3.6 1 3.9 3.4" /></>,
   search: <><circle cx="9" cy="9" r="5" /><path d="m13 13 3.5 3.5" /></>,
 }
 export default function Icon({ n, size = 18 }) {
