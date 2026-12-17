@@ -36,11 +36,13 @@ export async function resendSend(settings, { to, subject, html, text }) {
     } catch (e) { throw new Bad('Gmail: ' + String(e.message || e).slice(0, 160), 502) }
   }
   if (!settings.resend_key) throw new Bad('Resend API key is not saved yet.')
-  if (!settings.from_email) throw new Bad('Enter the From email in Email settings.')
+  const test = settings.provider === 'resend_test'   // Resend's own address: no domain needed
+  const fromAddr = test ? 'onboarding@resend.dev' : settings.from_email
+  if (!fromAddr) throw new Bad('Enter the From email in Email settings.')
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST', signal: AbortSignal.timeout(15000),
     headers: { 'content-type': 'application/json', authorization: 'Bearer ' + settings.resend_key },
-    body: JSON.stringify({ from: `${(settings.from_name || '').replace(/[<>"]/g, '') || 'Verma Emporium'} <${settings.from_email}>`, to: [to], subject, html, text, ...(settings.reply_to ? { reply_to: settings.reply_to } : {}) }),
+    body: JSON.stringify({ from: `${(settings.from_name || '').replace(/[<>"]/g, '') || 'Verma Emporium'} <${fromAddr}>`, to: [to], subject, html, text, ...(settings.reply_to ? { reply_to: settings.reply_to } : {}) }),
   })
   const d = await r.json().catch(() => ({}))
   if (!r.ok) throw new Bad('Resend: ' + (d.message || d.error || r.status), 502)
