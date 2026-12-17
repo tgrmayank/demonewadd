@@ -26,6 +26,15 @@ export async function getTemplate(sb, key) {
 
 /* low level: one email through Resend */
 export async function resendSend(settings, { to, subject, html, text }) {
+  if (settings.provider === 'gmail') {
+    if (!settings.smtp_user || !settings.smtp_pass) throw new Bad('Enter the Gmail address and App Password in Email settings.')
+    const nodemailer = (await import('nodemailer')).default
+    const tr = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: settings.smtp_user, pass: settings.smtp_pass }, connectionTimeout: 12000, socketTimeout: 15000 })
+    try {
+      const i = await tr.sendMail({ from: { name: (settings.from_name || '').replace(/[<>"]/g, '') || 'Verma Emporium', address: settings.smtp_user }, to, subject, html, text, ...(settings.reply_to ? { replyTo: settings.reply_to } : {}) })
+      return i.messageId || ''
+    } catch (e) { throw new Bad('Gmail: ' + String(e.message || e).slice(0, 160), 502) }
+  }
   if (!settings.resend_key) throw new Bad('Resend API key is not saved yet.')
   if (!settings.from_email) throw new Bad('Enter the From email in Email settings.')
   const r = await fetch('https://api.resend.com/emails', {
