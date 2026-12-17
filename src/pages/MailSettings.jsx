@@ -32,7 +32,7 @@ export default function MailSettings() {
     if (f.enabled && f.provider === 'gmail') { if (!f.smtp_user?.trim() || (!g.has_smtp && !f.smtp_pass?.trim())) return toast.err('Enter the Gmail address and App Password before switching emails ON.') }
     else {
       if (f.enabled && !g.has_key && !f.resend_key.trim()) return toast.err('Enter the Resend API key before switching emails ON.')
-      if (f.enabled && !f.from_email?.trim()) return toast.err('Enter the From email before switching emails ON.')
+      if (f.enabled && f.provider !== 'resend_test' && !f.from_email?.trim()) return toast.err('Enter the From email before switching emails ON.')
     }
     setBusy(true)
     const { error } = await supabase.rpc('ve_admin_set_mail', { p: { ...f, enabled: !!f.enabled } })
@@ -60,14 +60,16 @@ export default function MailSettings() {
           <h3>Sending <Badge kind={g.enabled ? 'green' : 'red'}>{g.enabled ? 'ON' : 'OFF'}</Badge></h3>
           <label className="jb big"><input type="checkbox" checked={!!f.enabled} onChange={(e) => setF((s) => ({ ...s, enabled: e.target.checked }))} /><span>All customer emails are {f.enabled ? 'ON' : 'OFF'}</span></label>
           <div className="fgrid">
-            <Field label="Send emails using"><select value={f.provider || 'resend'} onChange={set('provider')}><option value="gmail">Gmail (any Gmail address, easiest)</option><option value="resend">Resend (needs your own domain)</option></select></Field>
+            <Field label="Send emails using"><select value={f.provider || 'resend'} onChange={set('provider')}><option value="gmail">Gmail (any Gmail address, easiest)</option><option value="resend">Resend (needs your own domain)</option><option value="resend_test">Resend without domain (only API key)</option></select></Field>
             <Field label="From name"><input value={f.from_name || ''} onChange={set('from_name')} placeholder="Verma Emporium" /></Field>
             {f.provider === 'gmail' ? <>
               <Field label="Gmail address" hint="Customers will see mail coming from this address."><input type="email" value={f.smtp_user || ''} onChange={set('smtp_user')} placeholder="yourshop@gmail.com" autoComplete="off" /></Field>
               <Field label={g.has_smtp ? 'App Password (saved)' : 'App Password'} hint="Not your Gmail password. Google Account > Security > 2-Step Verification ON > App passwords > create one (16 letters)."><input type="password" autoComplete="new-password" value={f.smtp_pass || ''} onChange={set('smtp_pass')} placeholder={g.has_smtp ? 'Leave empty to keep the saved one' : 'xxxx xxxx xxxx xxxx'} /></Field>
             </> : <>
               <Field label={g.has_key ? 'Resend API key (saved)' : 'Resend API key'} hint="From resend.com > API Keys. It is stored on the server and never shown again."><input type="password" autoComplete="new-password" value={f.resend_key || ''} onChange={set('resend_key')} placeholder={g.has_key ? 'Leave empty to keep the saved key' : 're_...'} /></Field>
-              <Field label="From email" hint="Must be on a domain you verified in Resend, e.g. orders@yourdomain.com"><input value={f.from_email || ''} onChange={set('from_email')} /></Field>
+              {f.provider === 'resend_test'
+                ? <p className="err full">Only the API key is needed. Mail is sent from Resend's own address (onboarding@resend.dev) and Resend delivers it ONLY to the email you signed up with in Resend. Real customers will not receive it. Use this just for testing.</p>
+                : <Field label="From email" hint="Must be on a domain you verified in Resend, e.g. orders@yourdomain.com"><input value={f.from_email || ''} onChange={set('from_email')} /></Field>}
             </>}
             <Field label="Reply-to email" hint="Where customer replies go. Empty = the sending address."><input value={f.reply_to || ''} onChange={set('reply_to')} /></Field>
           </div>
