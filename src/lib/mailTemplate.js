@@ -1,3 +1,5 @@
+import { ICONS } from './mailIcons.js'
+
 /* Email builder. Pure JavaScript, no dependencies: the admin panel uses it for the live preview
    and the Vercel functions (api/_mail.js) use the very same code to send, so preview = real email.
    Layout is table based with inline styles (the only thing Gmail / Outlook / Apple Mail all accept).
@@ -77,9 +79,9 @@ const kv = (k, v) => (v ? `<tr><td style="padding:6px 0;font:13px ${FONT};color:
 const card = (title, inner, ln) => `<tr><td style="padding:0 32px 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${ln};border-radius:8px"><tr><td style="padding:16px 18px"><div style="font:700 12px ${FONT};letter-spacing:.08em;text-transform:uppercase;color:#6b6f76;margin-bottom:8px">${esc(title)}</div>${inner}</td></tr></table></td></tr>`
 
 /* Builds the final email. tpl = template row, biz = business details, base = public URL where /mail/*.png is served */
-export function renderMail({ tpl, vars, order, items, biz, baseUrl, accent }) {
+export function renderMail({ tpl, vars, order, items, biz, baseUrl, accent, iconMode = 'cid' }) {
   const ac = color(accent, '#1f4e8c'), ln = '#e4e1d8'
-  const icon = (n) => `${String(baseUrl || '').replace(/\/$/, '')}/mail/${n}.png`
+  const icon = (n) => (iconMode === 'data' ? `data:image/png;base64,${ICONS[n] || ''}` : iconMode === 'url' ? `${String(baseUrl || '').replace(/\/$/, '')}/mail/${n}.png` : `cid:${n}`)
   const subject = fill(tpl.subject, vars).replace(/[\r\n]+/g, ' ').trim()
   const heading = fill(tpl.heading, vars), body = fill(tpl.body, vars)
   const btnUrl = safeUrl(fill(tpl.button_url, vars)), btnText = fill(tpl.button_text, vars)
@@ -132,7 +134,8 @@ ${rows.join('')}${review}${button}
     tpl.show_tracking ? [vars.status && 'Status: ' + vars.status, vars.courier && 'Courier: ' + vars.courier, vars.awb && 'Tracking: ' + vars.awb, vars.eta && 'Expected: ' + vars.eta, vars.location && 'Location: ' + vars.location].filter(Boolean).join('\n') : '',
     tpl.show_items && items ? items.map((i) => `${i.name}${i.size ? ' (' + i.size + ')' : ''} x ${i.qty} - ${money(Number(i.unit_price) * Number(i.qty || 1))}`).join('\n') : '',
     btnUrl && btnText ? `${btnText}: ${btnUrl}` : '', '', biz.name, [biz.phone, biz.email, biz.address].filter(Boolean).join(' | ')].filter((x) => x !== '' && x !== false).join('\n')
-  return { subject, html, text }
+  const cids = iconMode === 'cid' ? [...new Set([...html.matchAll(/cid:([a-z-]+)/g)].map((m) => m[1]))] : []
+  return { subject, html, text, cids }
 }
 
 /* Picks shop details out of the website's own settings (site_content: brand / contact) when you did not type your own. */
