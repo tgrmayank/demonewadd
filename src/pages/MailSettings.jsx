@@ -4,6 +4,7 @@ import { audit } from '../lib/audit'
 import { fmtDT } from '../lib/format'
 import { mailApi } from '../lib/mailApi'
 import { DEFAULTS, PLACEHOLDERS, TEMPLATE_KEYS, buildVars, renderMail } from '../lib/mailTemplate'
+import { Select } from '../components/Pickers'
 import { Badge, Empty, Field, Modal, Page, Spinner, StatusBadge, useToast } from '../components/ui'
 
 const SAMPLE_ORDER = { id: 'VE-SAMPLE', status: 'shipped', total: 1498, subtotal: 1598, discount: 100, courier: 'Delhivery', awb: '1234567890', eta: new Date(Date.now() + 4 * 864e5).toISOString(), current_location: 'Lucknow hub', status_message: 'Your parcel is moving to your city.', address: { name: 'Sample Customer', phone: '9876543210', house: '12 Sample Street', area: 'Civil Lines', city: 'Kashipur', state: 'Uttarakhand', pin: '244713' } }
@@ -60,7 +61,7 @@ export default function MailSettings() {
           <h3>Sending <Badge kind={g.enabled ? 'green' : 'red'}>{g.enabled ? 'ON' : 'OFF'}</Badge></h3>
           <label className="jb big"><input type="checkbox" checked={!!f.enabled} onChange={(e) => setF((s) => ({ ...s, enabled: e.target.checked }))} /><span>All customer emails are {f.enabled ? 'ON' : 'OFF'}</span></label>
           <div className="fgrid">
-            <Field label="Send emails using"><select value={f.provider || 'resend'} onChange={set('provider')}><option value="gmail">Gmail (any Gmail address, easiest)</option><option value="resend">Resend (needs your own domain)</option><option value="resend_test">Resend without domain (only API key)</option></select></Field>
+            <Field label="Send emails using"><Select value={f.provider || 'resend'} onChange={(v) => setF((s) => ({ ...s, provider: v }))} title="Send emails using" options={[{ v: 'gmail', l: 'Gmail (any Gmail address)' }, { v: 'resend', l: 'Resend (own domain)' }, { v: 'resend_test', l: 'Resend (no domain, test only)' }]} /></Field>
             <Field label="From name"><input value={f.from_name || ''} onChange={set('from_name')} placeholder="Verma Emporium" /></Field>
             {f.provider === 'gmail' ? <>
               <Field label="Gmail address" hint="Customers will see mail coming from this address."><input type="email" value={f.smtp_user || ''} onChange={set('smtp_user')} placeholder="yourshop@gmail.com" autoComplete="off" /></Field>
@@ -125,7 +126,7 @@ function Editor({ t, det, testTo, setTestTo, onClose, onSave, onTest, hasKey, bu
     const biz = det?.biz || { name: 'Verma Emporium', logo: '', phone: '', email: '', address: '', hours: '', note: '', site: '', orders: '', review: '', accent: '#1f4e8c' }
     const o = { ...SAMPLE_ORDER, status: d.key.replace('status_', '') in { packed: 1, shipped: 1, out_for_delivery: 1, delivered: 1, cancelled: 1, confirmed: 1 } ? d.key.replace('status_', '') : 'shipped' }
     const vars = buildVars({ order: o, name: 'Sample Customer', email: 'customer@example.com', biz, links: { orders: biz.orders, review: biz.review, site: biz.site }, status: o.status })
-    return renderMail({ tpl: d, vars, order: o, items: SAMPLE_ITEMS, biz, baseUrl: window.location.origin, accent: biz.accent }).html
+    return renderMail({ tpl: d, vars, order: o, items: SAMPLE_ITEMS, biz, baseUrl: window.location.origin, accent: biz.accent, iconMode: 'data' }).html
   }, [d, det])
   const reset = () => setD((s) => ({ ...s, ...Object.fromEntries(COLS.filter((c) => c !== 'enabled').map((c) => [c, DEFAULTS[s.key][c]])) }))
   return (
