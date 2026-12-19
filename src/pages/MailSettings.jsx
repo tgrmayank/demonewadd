@@ -13,7 +13,7 @@ const SAMPLE_ORDER = { id: 'VE-SAMPLE', status: 'shipped', total: 1498, subtotal
 const SAMPLE_ITEMS = [{ name: 'Cotton Suit Set', size: 'M', qty: 1, unit_price: 899 }, { name: 'Printed Dupatta', size: '', qty: 1, unit_price: 699 }]
 const HOOK = (typeof window !== 'undefined' ? window.location.origin : '') + '/api/mail-hook'
 const COLS = ['enabled', 'subject', 'heading', 'body', 'button_text', 'button_url', 'show_items', 'show_tracking', 'show_address', 'show_review']
-const PROV = { gmail: 'Gmail', resend: 'Resend (own domain)', resend_test: 'Resend (no domain, test only)' }
+const PROV = { gmail: 'Gmail', resend: 'Resend (own domain)', resend_test: 'Resend (no domain, test only)', brevo: 'Brevo (API key only, any customer)' }
 const SECRETS = { resend_key: '', smtp_pass: '', webhook_secret: '' }
 
 /* One summary card: read-only lines + a single Edit button */
@@ -49,7 +49,7 @@ export default function MailSettings() {
     audit('mail_settings_update', { enabled: !!p.enabled, provider: p.provider, key_changed: !!(p.resend_key || p.smtp_pass), secret_changed: !!p.webhook_secret }); toast.ok(ok); await load(); return true
   }
   const ready = (p) => (p.provider === 'gmail' ? !!p.smtp_user?.trim() && (g.has_smtp || !!p.smtp_pass?.trim())
-    : (g.has_key || !!p.resend_key?.trim()) && (p.provider === 'resend_test' || !!p.from_email?.trim()))
+    : (g.has_key || !!p.resend_key?.trim()) && (p.provider === 'resend_test' || !!p.from_email?.trim()))  // brevo needs From email too
 
   const saveSec = async () => {
     if (f.enabled && !ready(f)) return toast.err(f.provider === 'gmail' ? 'Enter the Gmail address and App Password first.' : 'Enter the Resend API key' + (f.provider === 'resend_test' ? '' : ' and From email') + ' first.')
@@ -104,16 +104,16 @@ export default function MailSettings() {
 
       {sec === 'send' ? <Modal wide title="Edit sending" onClose={() => setSec(null)} foot={<><span className="grow" /><button className="btn" onClick={() => setSec(null)}>Cancel</button><button className="btn pri" disabled={busy} onClick={saveSec}>{busy ? 'Saving…' : 'Save'}</button></>}>
         <div className="fgrid">
-          <Field label="Send emails using"><Select value={f.provider || 'resend'} onChange={(v) => setF((s) => ({ ...s, provider: v }))} title="Send emails using" options={[{ v: 'gmail', l: 'Gmail (any Gmail address)' }, { v: 'resend', l: 'Resend (own domain)' }, { v: 'resend_test', l: 'Resend (no domain, test only)' }]} /></Field>
+          <Field label="Send emails using"><Select value={f.provider || 'resend'} onChange={(v) => setF((s) => ({ ...s, provider: v }))} title="Send emails using" options={[{ v: 'gmail', l: 'Gmail (any Gmail address)' }, { v: 'resend', l: 'Resend (own domain)' }, { v: 'resend_test', l: 'Resend (no domain, test only)' }, { v: 'brevo', l: 'Brevo (API key only, any customer, no domain)' }]} /></Field>
           <Field label="From name"><input value={f.from_name || ''} onChange={set('from_name')} placeholder="Verma Emporium" /></Field>
           {f.provider === 'gmail' ? <>
             <Field label="Gmail address" hint="Customers will see mail coming from this address."><input type="email" value={f.smtp_user || ''} onChange={set('smtp_user')} placeholder="yourshop@gmail.com" autoComplete="off" /></Field>
             <Field label={g.has_smtp ? 'App Password (saved)' : 'App Password'} hint="Not your Gmail password. Google Account, Security, 2-Step Verification ON, App passwords, create one (16 letters)."><input type="password" autoComplete="new-password" value={f.smtp_pass || ''} onChange={set('smtp_pass')} placeholder={g.has_smtp ? 'Leave empty to keep the saved one' : 'xxxx xxxx xxxx xxxx'} /></Field>
           </> : <>
-            <Field label={g.has_key ? 'Resend API key (saved)' : 'Resend API key'} hint="From resend.com, API Keys. Stored on the server, never shown again."><input type="password" autoComplete="new-password" value={f.resend_key || ''} onChange={set('resend_key')} placeholder={g.has_key ? 'Leave empty to keep the saved key' : 're_...'} /></Field>
+            <Field label={(f.provider === 'brevo' ? 'Brevo' : 'Resend') + (g.has_key ? ' API key (saved)' : ' API key')} hint={f.provider === 'brevo' ? 'From brevo.com: SMTP & API, API Keys (xkeysib-...). Stored on the server, never shown again.' : 'From resend.com, API Keys. Stored on the server, never shown again.'}><input type="password" autoComplete="new-password" value={f.resend_key || ''} onChange={set('resend_key')} placeholder={g.has_key ? 'Leave empty to keep the saved key' : (f.provider === 'brevo' ? 'xkeysib-...' : 're_...')} /></Field>
             {f.provider === 'resend_test'
               ? <p className="err full">Only the API key is needed. Mail goes from Resend's own address and Resend delivers it ONLY to the email you signed up with in Resend. Customers will not receive it. Test only.</p>
-              : <Field label="From email" hint="Must be on a domain you verified in Resend, e.g. orders@yourdomain.com"><input value={f.from_email || ''} onChange={set('from_email')} /></Field>}
+              : <Field label="From email" hint={f.provider === 'brevo' ? 'Any email you own (even Gmail). Add it in Brevo, Senders, and click the verify link sent to it. No domain needed.' : 'Must be on a domain you verified in Resend, e.g. orders@yourdomain.com'}><input value={f.from_email || ''} onChange={set('from_email')} /></Field>}
           </>}
           <Field label="Reply-to email" hint="Where customer replies go. Empty = the sending address."><input value={f.reply_to || ''} onChange={set('reply_to')} /></Field>
         </div></Modal> : null}
