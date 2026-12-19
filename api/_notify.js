@@ -92,6 +92,11 @@ export async function buildAlert(sb, ev) {
   const diff = () => changed.length ? table(changed.map((k) => row(k, SECRET_COL.test(k) ? '(changed, hidden)' : `${short(old[k])}  ->  ${short(rec[k])}`))) : ''
   const foot = `${t} - ${type} - ${fmtIST()}`
 
+  if (t === 'orders' && type === 'DELETE') {
+    const inner = table([row('Order', rec.id), row('Status', rec.status), row('Payment', rec.payment_status), row('Total', money(rec.total)), row('Phone', rec.phone || '-')])
+    return { subject: `[Shop] Order DELETED: ${rec.id} - ${money(rec.total)}`, html: shell(`Order deleted - ${rec.id}`, '#dc2626', inner, foot), text: `Order ${rec.id} was deleted (${money(rec.total)}).` }
+  }
+
   if (t === 'orders') {
     const b = await orderBlock(sb, rec.id)
     const paidNow = rec.payment_status === 'paid' && (type === 'INSERT' || old.payment_status !== 'paid')
