@@ -4,6 +4,7 @@ import { audit } from '../lib/audit'
 import { fmtDT, toLocalInput } from '../lib/format'
 import { Badge, Empty, Modal, Page, Spinner, useConfirm, useToast } from './ui'
 import { ImageInput, ImagesInput } from './ImageInput'
+import { VideoInput } from './VideoInput'
 import { JsonEditor } from './JsonForm'
 import { Chips, DateTimePicker, IconPicker, Select, SizePicker, Svg, SvgInput } from './Pickers'
 import { slugify } from '../lib/svg'
@@ -104,6 +105,7 @@ export default function Crud({ table, pk, title, sub, fields, order = [], thumb,
     if (f.type === 'select' || f.type === 'multi') { const o = optList(f); return Array.isArray(v) ? v.map((x) => (o.find((y) => y.v === x) || {}).l || x).join(', ') : (o.find((y) => y.v === v) || {}).l ?? v ?? '' }
     if (f.type === 'image') return v ? <img className="th" src={v} alt="" /> : ''
     if (f.type === 'images') return v && v[0] ? <img className="th" src={v[0]} alt="" /> : ''
+    if (f.type === 'video') return v ? <Badge kind="green">Has video</Badge> : ''
     if (f.type === 'datetime') return fmtDT(v)
     if (f.type === 'list' || f.type === 'sizes') return (v || []).join(', ') || (f.type === 'sizes' ? 'All sizes' : '')
     if (f.type === 'json') return ''
@@ -124,12 +126,13 @@ export default function Crud({ table, pk, title, sub, fields, order = [], thumb,
       case 'icon': el = <IconPicker disabled={dis} value={val} onChange={(v) => set(f.key, v)} />; break
       case 'image': el = <ImageInput value={val} onChange={(v) => set(f.key, v)} bucket={bucket || 'site-images'} folder={table} aspect={f.aspect ?? null} />; break
       case 'images': el = <ImagesInput value={val} onChange={(v) => set(f.key, v)} bucket={bucket || 'product-images'} folder={table} aspect={f.aspect ?? null} />; break
+      case 'video': el = <VideoInput disabled={dis} value={val} onChange={(v) => set(f.key, v)} bucket={bucket || 'product-images'} folder={table + '-video'} />; break
       case 'json': el = <JsonEditor value={val} onChange={(v) => set(f.key, v)} />; break
       case 'svg': el = <SvgInput disabled={dis} value={val} onChange={(v) => set(f.key, v)} />; break
       default: el = <input disabled={dis} value={val ?? ''} maxLength={f.max || 500} onChange={(e) => set(f.key, e.target.value)} />
     }
-    const custom = ['select', 'datetime', 'multi', 'sizes', 'icon', 'image', 'images', 'svg', 'json'].includes(f.type), Wrap = custom ? 'div' : 'label'
-    return <Wrap key={f.key} className={'fld' + (f.full || ['textarea', 'images', 'json', 'multi', 'image', 'svg', 'sizes'].includes(f.type) ? ' full' : '')}><span className="fl">{f.label}{f.req ? ' *' : ''}</span>{el}{f.hint ? <small className="muted">{f.hint}</small> : null}</Wrap>
+    const custom = ['select', 'datetime', 'multi', 'sizes', 'icon', 'image', 'images', 'video', 'svg', 'json'].includes(f.type), Wrap = custom ? 'div' : 'label'
+    return <Wrap key={f.key} className={'fld' + (f.full || ['textarea', 'images', 'video', 'json', 'multi', 'image', 'svg', 'sizes'].includes(f.type) ? ' full' : '')}><span className="fl">{f.label}{f.req ? ' *' : ''}</span>{el}{f.hint ? <small className="muted">{f.hint}</small> : null}</Wrap>
   }
 
   return (

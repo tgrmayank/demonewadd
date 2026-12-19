@@ -4,7 +4,7 @@ import CropModal from './CropModal'
 import { MAX_INPUT, isPicture, uploadBlob } from '../lib/imageTools'
 
 /* Choose picture -> crop window -> shrunk + converted to WebP -> uploaded. All automatic. */
-function useCropUpload({ bucket, folder, aspect, onUrl }) {
+export function useCropUpload({ bucket, folder, aspect, onUrl }) {
   const toast = useToast(), [queue, setQueue] = useState([]), [busy, setBusy] = useState(false)
   const start = (files) => {
     const ok = []
