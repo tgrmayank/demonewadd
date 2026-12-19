@@ -9,3 +9,5 @@ const call = async (url, body) => {
 export const mailApi = (action, extra = {}) => call('/api/mail', { action, ...extra })
 export const notifyApi = (action, extra = {}) => call('/api/notify-settings', { action, ...extra })
 export const staffApi = (action, extra = {}) => call('/api/staff', { action, ...extra })
+/* Delete an order for good (owner only). Server file: api/order-delete.js */
+export const orderApi = (action, extra = {}) => call('/api/order-delete', { action, ...extra })
