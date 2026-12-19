@@ -30,13 +30,45 @@ async function login(sb, g) {
   return d.token
 }
 /* token 10 din chalta hai; 9 din baad naya */
-async function api(sb, g, path, body) {
+async function api(sb, g, path, body, method = 'POST') {
   const fresh = g.token && Date.now() - new Date(g.token_at).getTime() < 9 * 864e5
   const token = fresh ? g.token : await login(sb, g)
-  try { return await call(path, { token, body }) } catch (e) {
+  try { return await call(path, { token, body, method }) } catch (e) {
     if (e.status !== 401) throw e
-    return call(path, { token: await login(sb, g), body })
+    return call(path, { token: await login(sb, g), body, method })
   }
+}
+
+/* ---- PICKUP LOCATION FIX ----
+   Shiprocket "Wrong pickup location" tab aata hai jab pickup_location ka naam Shiprocket me saved
+   naam se EXACT match nahi karta (spelling, space, capital/small, ya poora address likh diya).
+   Ab hum Shiprocket se asli list mangwate hain aur sahi naam apne aap chun lete hain. */
+const norm = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim()
+const loose = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
+
+async function pickupList(sb, g) {
+  const d = await api(sb, g, '/settings/company/pickup', undefined, 'GET')
+  const raw = d?.data?.shipping_address || d?.shipping_address || []
+  return raw.filter((x) => x && x.pickup_location)
+}
+
+async function pickupName(sb, g) {
+  const list = await pickupList(sb, g)
+  if (!list.length) throw new Bad('No pickup address found in your Shiprocket account. Add one in Shiprocket > Settings > Pickup Addresses.')
+  const typed = String(g.pickup_location || '')
+  const names = list.map((x) => x.pickup_location).join(', ')
+  let hit = list.find((x) => x.pickup_location === typed)
+    || list.find((x) => norm(x.pickup_location) === norm(typed))
+    || list.find((x) => loose(x.pickup_location) === loose(typed) && loose(typed))
+  if (!hit && typed) {
+    const pin = (typed.match(/\b\d{6}\b/) || [])[0], t = loose(typed)
+    hit = (pin && list.filter((x) => String(x.pin_code) === pin).length === 1 && list.find((x) => String(x.pin_code) === pin))
+      || list.find((x) => t.length > 5 && loose([x.address, x.address_2, x.city].join('')).includes(t))
+      || undefined
+  }
+  if (!hit && (!typed || list.length === 1)) hit = list.find((x) => Number(x.is_primary_location) === 1) || list[0]
+  if (!hit) throw new Bad(`Pickup location "${typed}" not found in Shiprocket. Use one of these exact names: ${names}`)
+  return hit.pickup_location
 }
 
 const rowOf = async (sb, id) => must(await sb.from('shipments').select('*').eq('order_id', id).maybeSingle())
@@ -103,13 +135,14 @@ async function ship(sb, g, order, box) {
       const items = must(await sb.from('order_items').select('*').eq('order_id', order.id))
       if (!items.length) throw new Bad('This order has no items.')
       const { data: u } = await sb.auth.admin.getUserById(order.user_id)
+      const pickup = await pickupName(sb, g)
       const phone = String(a.phone || order.phone || '').replace(/\D/g, '').slice(-10)
       const ist = new Date(new Date(order.created_at).getTime() + 19800000).toISOString()
       const d = await api(sb, g, '/orders/create/adhoc', {
         // cancel ke baad dobara bhejne par naya number chahiye
         order_id: row.label_url === 'redo' ? `${id}-R${Date.now() % 100000}` : id,
         order_date: ist.slice(0, 10) + ' ' + ist.slice(11, 16),
-        pickup_location: g.pickup_location,
+        pickup_location: pickup,
         billing_customer_name: a.name || 'Customer', billing_last_name: '',
         billing_address: [a.house, a.area].filter(Boolean).join(', '), billing_address_2: a.landmark || '',
         billing_city: a.city, billing_state: a.state, billing_pincode: String(a.pin || ''), billing_country: 'India',
@@ -132,6 +165,9 @@ async function ship(sb, g, order, box) {
     }
   } catch (e) {
     await setRow(sb, id, { last_status: 'ERROR' })
+    if (/pickup/i.test(e.message) && !/exact names/.test(e.message)) {
+      try { e.message += ' | Available pickup names: ' + (await pickupList(sb, g)).map((x) => x.pickup_location).join(', ') } catch { /* ignore */ }
+    }
     throw e
   }
   await setRow(sb, id, { last_status: 'AWB ASSIGNED' })
@@ -161,7 +197,12 @@ export const POST = async (request) => {
     const b = await request.json().catch(() => ({}))
     const g = must(await sb.from('shipping_gateway').select('*').eq('id', 1).maybeSingle())
     if (!g) throw new Bad('Run shiprocket.sql first.')
-    if (b.action === 'test') { await login(sb, g); return json({ ok: true }) }
+    if (b.action === 'test') { await login(sb, g); const pickup = await pickupName(sb, g); return json({ ok: true, pickup }) }
+    if (b.action === 'pickups') {
+      await login(sb, g)
+      const list = await pickupList(sb, g)
+      return json({ pickups: list.map((x) => ({ name: x.pickup_location, city: x.city, pin: x.pin_code, verified: x.phone_verified })) })
+    }
 
     const order = must(await sb.from('orders').select('*').eq('id', String(b.orderId || '')).maybeSingle())
     if (!order) throw new Bad('Order not found.', 404)
