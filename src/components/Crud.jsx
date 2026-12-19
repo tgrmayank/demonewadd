@@ -67,6 +67,8 @@ export default function Crud({ table, pk, title, sub, fields, order = [], thumb,
     for (const f of fields) {
       if (f.hidden) { if (isNew && f.slugFrom) { const b = slugify(form[f.slugFrom]); payload[f.key] = b || 'item-' + Math.random().toString(36).slice(2, 7) } continue }
       if (f.ro || (!isNew && f.lockOnEdit)) continue
+      // stock goes down by itself when customers order: only write it if you really changed it in this form
+      if (f.changedOnly && !isNew && String(form[f.key] ?? '') === String(initial(f, edit[f.key]) ?? '')) continue
       let v = toDb(f, form[f.key])
       if (f.upper && typeof v === 'string') v = v.toUpperCase().replace(/[^A-Z0-9]/g, '')
       if (f.req && (v === null || v === '' || (Array.isArray(v) && !v.length))) return toast.err(`${f.label} is required.`)
@@ -97,6 +99,7 @@ export default function Crud({ table, pk, title, sub, fields, order = [], thumb,
   }, [rows, q]) // eslint-disable-line
   const cell = (f, r) => {
     const v = r[f.key]
+    if (f.render) return f.render(r)
     if (f.type === 'bool') return v ? <Badge kind="green">Yes</Badge> : <Badge>No</Badge>
     if (f.type === 'select' || f.type === 'multi') { const o = optList(f); return Array.isArray(v) ? v.map((x) => (o.find((y) => y.v === x) || {}).l || x).join(', ') : (o.find((y) => y.v === v) || {}).l ?? v ?? '' }
     if (f.type === 'image') return v ? <img className="th" src={v} alt="" /> : ''
