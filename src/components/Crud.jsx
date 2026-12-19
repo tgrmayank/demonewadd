@@ -122,8 +122,8 @@ export default function Crud({ table, pk, title, sub, fields, order = [], thumb,
       case 'multi': el = <Chips disabled={dis} options={optList(f)} value={val || []} onChange={(v) => set(f.key, v)} />; break
       case 'sizes': el = <SizePicker disabled={dis} value={val} allowAll={f.allowAll} onChange={(v) => set(f.key, v)} catSizes={f.allowAll ? catMap[form.category_id] : null} extra={Object.values(catMap).flat()} />; break
       case 'icon': el = <IconPicker disabled={dis} value={val} onChange={(v) => set(f.key, v)} />; break
-      case 'image': el = <ImageInput value={val} onChange={(v) => set(f.key, v)} bucket={bucket || 'site-images'} folder={table} />; break
-      case 'images': el = <ImagesInput value={val} onChange={(v) => set(f.key, v)} bucket={bucket || 'product-images'} folder={table} />; break
+      case 'image': el = <ImageInput value={val} onChange={(v) => set(f.key, v)} bucket={bucket || 'site-images'} folder={table} aspect={f.aspect ?? null} />; break
+      case 'images': el = <ImagesInput value={val} onChange={(v) => set(f.key, v)} bucket={bucket || 'product-images'} folder={table} aspect={f.aspect ?? null} />; break
       case 'json': el = <JsonEditor value={val} onChange={(v) => set(f.key, v)} />; break
       case 'svg': el = <SvgInput disabled={dis} value={val} onChange={(v) => set(f.key, v)} />; break
       default: el = <input disabled={dis} value={val ?? ''} maxLength={f.max || 500} onChange={(e) => set(f.key, e.target.value)} />
