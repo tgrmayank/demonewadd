@@ -19,7 +19,8 @@ export const POST = async (request) => {
     if (!o?.id) return json({ skipped: 'No order.' })
     const base = baseOf(request), out = []
 
-    const paidNow = o.payment_status === 'paid' && (ev.type === 'INSERT' || old.payment_status !== 'paid')
+    const cod = ev.type === 'INSERT' && /cod|cash/i.test(String(o.payment_method || o.payment_mode || o.payment_type || ''))
+    const paidNow = cod || (o.payment_status === 'paid' && (ev.type === 'INSERT' || old.payment_status !== 'paid'))   // cash on delivery: mail at once, paid orders: when paid
     if (paidNow) {
       // items are saved right after the order row: give them a moment
       const { count } = await sb.from('order_items').select('id', { count: 'exact', head: true }).eq('order_id', o.id)
