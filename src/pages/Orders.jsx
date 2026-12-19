@@ -42,7 +42,7 @@ export default function Orders() {
 
   /* delete an order for good: 3 confirmations (2 questions + type the order number) */
   const startDelete = async () => {
-    const id = cur.id
+    const id = String(cur.id)
     if (!(await confirm({ title: `Delete order ${id}?`, text: 'The order will be removed from your admin panel AND from the database.', ok: 'Yes, continue', danger: true }))) return
     if (!(await confirm({ title: 'Are you really sure? (2 of 3)', text: `Items, payment records, shipment and return requests of order ${id} will be erased too. This cannot be undone.${cur.payment_status === 'paid' ? ' This order is PAID: deleting it does not refund the money.' : ''}`, ok: 'Yes, I am sure', danger: true }))) return
     setDelAsk({ id, typed: '' })
