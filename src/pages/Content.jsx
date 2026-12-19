@@ -20,7 +20,7 @@ const INFO = {
   nav: ['Menu', 'Links in the main menu', 'Menu and footer'],
   'footer.icons': ['Footer icons', 'Small icons and badges in the footer', 'Menu and footer'],
   'home.hero': ['Big banner', 'Pictures and one video at the top of the home page, with slide animations', 'Home page'],
-  'home.listings': ['Where to find us', 'Section name, text and on/off for the "Where to find us" block (add the places in Website > Where to find us)', 'Home page'],
+  'home.listings': ['Our Achievements', 'Section name, text and on/off for the "Our Achievements" block (add the places in Website > Our Achievements)', 'Home page'],
   'home.banner': ['Offer banner', 'The offer strip on the home page', 'Home page'],
   'home.sections': ['Section headings', 'Headings of each block on the home page', 'Home page'],
   'home.why': ['Why choose us', 'The reasons to buy from you', 'Home page'],
