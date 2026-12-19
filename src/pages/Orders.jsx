@@ -7,7 +7,8 @@ import { Empty, Field, Modal, Page, Spinner, StatusBadge, useConfirm, useToast }
 import { DatePicker, Select } from '../components/Pickers'
 import ShipBox from '../components/ShipBox'
 import { shipApi } from '../lib/ship'
-import { mailApi } from '../lib/mailApi'
+import { mailApi, orderApi } from '../lib/mailApi'
+import { usePerms } from '../lib/perms.jsx'
 
 const STATUSES = ['payment_pending', 'confirmed', 'packed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled']
 const addrText = (a) => {
@@ -17,7 +18,8 @@ const addrText = (a) => {
 }
 
 export default function Orders() {
-  const toast = useToast(), confirm = useConfirm()
+  const toast = useToast(), confirm = useConfirm(), { isStaff } = usePerms()
+  const [delAsk, setDelAsk] = useState(null)   // step 3 of 3: type the order number
   const [sp] = useSearchParams()
   const [rows, setRows] = useState(null), [st, setSt] = useState(''), [pay, setPay] = useState(''), [q, setQ] = useState(sp.get('q') || ''), [limit, setLimit] = useState(200), [from, setFrom] = useState(''), [to, setTo] = useState('')
   const [cur, setCur] = useState(null), [f, setF] = useState({}), [ev, setEv] = useState([]), [pays, setPays] = useState([]), [busy, setBusy] = useState(false)
@@ -38,6 +40,21 @@ export default function Orders() {
     return rows.filter((o) => [o.id, o.phone, o.acct_phone, o.awb, typeof o.address === 'object' ? JSON.stringify(o.address) : o.address].some((x) => String(x ?? '').toLowerCase().includes(k)))
   }, [rows, q])
 
+  /* delete an order for good: 3 confirmations (2 questions + type the order number) */
+  const startDelete = async () => {
+    const id = cur.id
+    if (!(await confirm({ title: `Delete order ${id}?`, text: 'The order will be removed from your admin panel AND from the database.', ok: 'Yes, continue', danger: true }))) return
+    if (!(await confirm({ title: 'Are you really sure? (2 of 3)', text: `Items, payment records, shipment and return requests of order ${id} will be erased too. This cannot be undone.${cur.payment_status === 'paid' ? ' This order is PAID: deleting it does not refund the money.' : ''}`, ok: 'Yes, I am sure', danger: true }))) return
+    setDelAsk({ id, typed: '' })
+  }
+  const doDelete = async () => {
+    setBusy(true)
+    try {
+      await orderApi('delete', { orderId: delAsk.id, confirmId: delAsk.typed.trim(), steps: 3 })
+      audit('order_delete_ui', { id: delAsk.id }); toast.ok(`Order ${delAsk.id} deleted.`)
+      setDelAsk(null); setCur(null); load()
+    } catch (e) { toast.err(e.message) } finally { setBusy(false) }
+  }
   const exportCsv = () => {
     const esc = (v) => { let t = String(v ?? ''); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"' }
     const head = ['Order', 'Date', 'Phone', 'Pieces', 'Subtotal', 'Discount', 'Total', 'Status', 'Payment', 'Coupon', 'Courier', 'AWB']
@@ -88,7 +105,7 @@ export default function Orders() {
       {rows && rows.length >= limit ? <div className="pager"><button className="btn sm" onClick={() => setLimit(limit + 200)}>Load more</button></div> : null}
 
       {cur ? (
-        <Modal wide title={`Order ${cur.id}`} onClose={() => setCur(null)} foot={<>{waLink(cur.phone) ? <a className="btn" target="_blank" rel="noopener noreferrer" href={waLink(cur.phone, `Hello, about your Verma Emporium order ${cur.id}.`)}>WhatsApp customer</a> : null}<span className="grow" /><button className="btn" onClick={() => setCur(null)}>Close</button><button className="btn pri" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save changes'}</button></>}>
+        <Modal wide title={`Order ${cur.id}`} onClose={() => setCur(null)} foot={<>{waLink(cur.phone) ? <a className="btn" target="_blank" rel="noopener noreferrer" href={waLink(cur.phone, `Hello, about your Verma Emporium order ${cur.id}.`)}>WhatsApp customer</a> : null}{!isStaff ? <button className="btn danger" disabled={busy} onClick={startDelete}>Delete order</button> : null}<span className="grow" /><button className="btn" onClick={() => setCur(null)}>Close</button><button className="btn pri" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save changes'}</button></>}>
           <div className="kv"><div><span>Placed</span><b>{fmtDT(cur.created_at)}</b></div><div><span>Total</span><b>{cur.total != null ? money(cur.total) : '-'}</b></div><div><span>Subtotal / discount</span><b>{money(cur.subtotal)} / {money(cur.discount)}</b></div><div><span>Payment</span><b><StatusBadge s={cur.payment_status} /></b></div>{cur.coupon_code ? <div><span>Coupon</span><b>{cur.coupon_code}</b></div> : null}</div>
           <h4>Items</h4><ul className="plain">{(cur.order_items || []).map((i) => <li key={i.id}>{i.name}{i.size ? ` · ${i.size}` : ''} × {i.qty} - {money(i.unit_price)}</li>)}</ul>
           <h4>Delivery address</h4><pre className="addr">{addrText(cur.address)}</pre>
@@ -105,6 +122,11 @@ export default function Orders() {
           </div>
           {pays.length ? <><h4>Razorpay payments</h4><ul className="plain">{pays.map((p) => <li key={p.payment_id}><code>{p.payment_id}</code> - {money(p.amount / 100)} - <StatusBadge s={p.state} />{p.needs_action ? ' (needs attention)' : ''} {p.note ? `· ${p.note}` : ''}</li>)}</ul></> : null}
           {ev.length ? <><h4>History</h4><ul className="plain">{ev.map((e) => <li key={e.id}>{fmtDT(e.created_at)} - <StatusBadge s={e.status} /> {e.location ? `· ${e.location}` : ''} {e.message ? `· ${e.message}` : ''}</li>)}</ul></> : null}
+        </Modal>) : null}
+      {delAsk ? (
+        <Modal title="Final confirmation (3 of 3)" onClose={() => !busy && setDelAsk(null)} foot={<><span className="grow" /><button className="btn" disabled={busy} onClick={() => setDelAsk(null)}>Cancel</button><button className="btn dangerfill" disabled={busy || delAsk.typed.trim() !== delAsk.id} onClick={doDelete}>{busy ? 'Deleting…' : 'Delete forever'}</button></>}>
+          <p>This permanently deletes order <b>{delAsk.id}</b> from the database. To confirm, type the order number below.</p>
+          <Field label="Type the order number"><input value={delAsk.typed} onChange={(e) => setDelAsk((s) => ({ ...s, typed: e.target.value }))} placeholder={delAsk.id} autoComplete="off" autoFocus /></Field>
         </Modal>) : null}
     </Page>
   )
