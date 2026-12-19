@@ -8,7 +8,7 @@ export const PERM_GROUPS = [
 ]
 export const ALL_PERMS = PERM_GROUPS.flatMap(([, items]) => items.map(([k]) => k))
 /* Pages only the owner admin can open (staff never can). */
-export const OWNER_ONLY = ['admins', 'staff', 'mail']
+export const OWNER_ONLY = ['admins', 'staff', 'mail', 'alerts']
 /* Pages every logged-in person can open. */
 export const ALWAYS = ['security']
 export const permOfPath = (p) => { const s = String(p || '/').split('/')[1] || ''; return s === '' ? 'dashboard' : s }

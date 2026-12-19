@@ -7,4 +7,5 @@ const call = async (url, body) => {
   return d
 }
 export const mailApi = (action, extra = {}) => call('/api/mail', { action, ...extra })
+export const notifyApi = (action, extra = {}) => call('/api/notify-settings', { action, ...extra })
 export const staffApi = (action, extra = {}) => call('/api/staff', { action, ...extra })
