@@ -8,7 +8,7 @@ const HOOK_URL = 'https://verma-emporium.vercel.app/api/courier-update'
 
 export default function Shipping() {
   const toast = useToast()
-  const [g, setG] = useState(null), [f, setF] = useState({}), [busy, setBusy] = useState(false)
+  const [g, setG] = useState(null), [f, setF] = useState({}), [busy, setBusy] = useState(false), [pk, setPk] = useState([])
   const load = async () => {
     const { data, error } = await supabase.rpc('ve_admin_get_shipping')
     if (error) return toast.err(error.message)
@@ -29,7 +29,12 @@ export default function Shipping() {
   }
   const test = async () => {
     setBusy(true)
-    try { await shipApi('test'); toast.ok('Shiprocket connected.') } catch (e) { toast.err(e.message) }
+    try { const d = await shipApi('test'); toast.ok('Shiprocket connected. Pickup: ' + d.pickup) } catch (e) { toast.err(e.message) }
+    setBusy(false)
+  }
+  const fetchPickups = async () => {
+    setBusy(true)
+    try { const d = await shipApi('pickups'); setPk(d.pickups || []); if (!d.pickups?.length) toast.err('No pickup address in Shiprocket.') } catch (e) { toast.err(e.message) }
     setBusy(false)
   }
   return (
@@ -48,6 +53,11 @@ export default function Shipping() {
             <Field label="Default height (cm)"><input type="number" value={f.height_cm ?? ''} onChange={set('height_cm')} /></Field>
             <Field label={g.has_webhook ? 'Webhook token (saved)' : 'Webhook token'} hint="Generate, copy, then Save"><input value={f.webhook || ''} onChange={set('webhook')} autoComplete="off" placeholder={g.has_webhook ? 'Leave empty to keep the saved token' : ''} /></Field>
           </div>
+          <div className="bar">
+            <button type="button" className="btn" disabled={busy || !g.has_password} onClick={fetchPickups}>Fetch my Shiprocket pickup locations</button>
+            {pk.map((x) => <button type="button" key={x.name} className="btn sm" onClick={() => setF((s) => ({ ...s, pickup_location: x.name }))}>{x.name} · {x.city} {x.pin}</button>)}
+          </div>
+          <p className="muted small">Tap a pickup location to select it, then Save settings.</p>
           <p className="muted small">Webhook URL: <code>{HOOK_URL}</code></p>
           <div className="bar">
             <button type="button" className="btn" onClick={() => setF((s) => ({ ...s, webhook: crypto.randomUUID().replace(/-/g, '') }))}>Generate token</button>
