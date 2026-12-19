@@ -1,11 +1,20 @@
 import Crud, { Svg } from '../components/Crud'
+import { Badge } from '../components/ui'
 
 const T = (key, label, o = {}) => ({ key, label, type: 'text', ...o })
 const N = (key, label, o = {}) => ({ key, label, type: 'number', ...o })
 const B = (key, label, o = {}) => ({ key, label, type: 'bool', ...o })
 const CAT = { table: 'categories', value: 'id', label: 'name' }
 
-export const Products = () => <Crud table="products" pk="id" title="Products" sub="Photos, price, sizes, featured and new arrival." bucket="product-images" order={[['sort_order'], ['created_at', false]]} searchKeys={['name', 'slug', 'tag', 'badge']} fields={[
+/* stock column in the products list */
+const stockBadge = (r) => {
+  if (r.out_of_stock) return <Badge kind="red">Sold out (manual)</Badge>
+  if (r.stock == null) return <Badge>Not counted</Badge>
+  if (r.stock <= 0) return <Badge kind="red">Sold out</Badge>
+  return <Badge kind={r.stock <= 5 ? 'amber' : 'green'}>{r.stock} left</Badge>
+}
+
+export const Products = () => <Crud table="products" pk="id" title="Products" sub="Photos, price, stock, sizes, featured and new arrival." bucket="product-images" order={[['sort_order'], ['created_at', false]]} searchKeys={['name', 'slug', 'tag', 'badge']} fields={[
   T('name', 'Name', { req: true, list: true }),
   { key: 'images', label: 'Photos', type: 'images', list: true },
   N('price', 'Price (₹)', { list: true, hint: 'Customer pays this. Used for the Razorpay amount.' }),
@@ -16,6 +25,8 @@ export const Products = () => <Crud table="products" pk="id" title="Products" su
   T('tag', 'Tag', { nullable: true }), T('badge', 'Badge', { nullable: true }),
   { key: 'description', label: 'Description', type: 'textarea', nullable: true },
   { key: 'sizes', label: 'Sizes', type: 'sizes', allowAll: true, nullEmpty: true, hint: 'Tap the sizes you sell, or choose All sizes.' },
+  N('stock', 'Stock (pieces in hand)', { list: true, changedOnly: true, render: stockBadge, hint: 'Type how many pieces you have. It goes down by itself when a customer orders, and the product shows "Sold out" at 0. Leave EMPTY if you do not want to count stock.' }),
+  B('out_of_stock', 'Mark as sold out (manual)', { hint: 'Tick to show "Sold out" on the website even if stock is left. Untick to sell again.' }),
   N('weight_kg', 'Parcel weight (kg)', { hint: 'One piece. Used for shipping. Empty = default from Shipping settings.' }),
   N('length_cm', 'Parcel length (cm)'), N('breadth_cm', 'Parcel breadth (cm)'),
   N('height_cm', 'Parcel height (cm)', { hint: 'Height of one packed piece.' }),
