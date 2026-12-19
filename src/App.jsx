@@ -2,6 +2,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { usePerms } from './lib/perms.jsx'
 import Staff from './pages/Staff'
 import MailSettings from './pages/MailSettings'
+import OwnerAlerts from './pages/OwnerAlerts'
 import { useAuth } from './lib/auth'
 import { Spinner } from './components/ui'
 import Layout from './components/Layout'
@@ -58,6 +59,7 @@ export default function App() {
         <Route path="/reviews" element={<Reviews />} />
         <Route path="/staff" element={<Staff />} />
         <Route path="/mail" element={<MailSettings />} />
+        <Route path="/alerts" element={<OwnerAlerts />} />
         <Route path="/admins" element={<Admins />} />
         <Route path="/security" element={<Security />} />
         <Route path="/activity" element={<Activity />} />
