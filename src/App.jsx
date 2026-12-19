@@ -1,58 +1,68 @@
-import { useState } from 'react'
-import { Routes, Route, Navigate, useParams } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { usePerms } from './lib/perms.jsx'
+import Staff from './pages/Staff'
+import MailSettings from './pages/MailSettings'
+import { useAuth } from './lib/auth'
+import { Spinner } from './components/ui'
 import Layout from './components/Layout'
-import Home from './pages/Home'
-import Shop from './pages/Shop'
-import Product from './pages/Product'
-import Cart from './pages/Cart'
-import Wishlist from './pages/Wishlist'
-import Checkout from './pages/Checkout'
-import Pay from './pages/Pay'
-import Account, { OrderDetail, Track } from './pages/Account'
-import { Policy, About, Contact } from './pages/Static'
-import NotFound from './pages/NotFound'
-import ComingSoon from './pages/ComingSoon'
-import { useSite } from './lib/content'
+import Login from './pages/Login'
+import { MfaEnroll, MfaVerify } from './pages/Mfa'
+import Dashboard from './pages/Dashboard'
+import Orders from './pages/Orders'
+import Returns from './pages/Returns'
+import Shipping from './pages/Shipping'
+import Payments from './pages/Payments'
+import Content from './pages/Content'
+import Texts from './pages/Texts'
+import Admins from './pages/Admins'
+import Security from './pages/Security'
+import Activity from './pages/Activity'
+import Icons from './pages/Icons'
+import { Products, Categories, Coupons, PagesCms, Markets, MarketItems, States, Customers, Reviews, PayMethods } from './pages/Tables'
 
-const ProductReview = () => <Product review />
-function PolicyRoute() { const { slug } = useParams(); const { pages } = useSite(); return pages.some((p) => p.slug === slug) ? <Policy slug={slug} /> : <NotFound /> }
-
-/* Coming-soon mode (admin panel -> Home and settings -> Website switches). While it is ON every visitor sees the coming-soon page.
-   The owner can still open the real website with  ?preview=1  (remembered for this tab), and see the page itself with  ?cs_preview=1 . */
-const flag = (name) => { try { return new URLSearchParams(window.location.search).get(name) === '1' } catch { return false } }
-const isOn = (v) => v === true || v === 'true'
+// 2-step (QR) login is OFF. To turn it ON again set VITE_REQUIRE_MFA=true in Vercel and run the "ON" SQL.
+const NEED_MFA = import.meta.env.VITE_REQUIRE_MFA === 'true'
 
 export default function App() {
-  const { c, flagsReady } = useSite()
-  const [owner] = useState(() => { try { if (flag('preview')) sessionStorage.setItem('ve-preview', '1'); return sessionStorage.getItem('ve-preview') === '1' } catch { return flag('preview') } })
-  const [showPage] = useState(() => flag('cs_preview'))
-  const cs = c('site.coming_soon', null)
-  if (!flagsReady && !flag('cs_preview')) return null // wait (max 1.5 s) for the live switch so a closed website never flashes
-  if (showPage || (cs && isOn(cs.enabled) && !owner)) return <ComingSoon cfg={cs} />
+  const { loading, session, isAdmin, level, next, signOut } = useAuth()
+  const { loading: permLoading, allowed } = usePerms(), loc = useLocation()
+  if (loading || (session && isAdmin && permLoading)) return <div className="center"><Spinner /></div>
+  if (!session) return <Login />
+  if (!isAdmin) return <div className="center"><div className="card narrow"><h2>No access</h2><p className="muted">This account is not an admin.</p><button className="btn" onClick={signOut}>Log out</button></div></div>
+  if (NEED_MFA && level !== 'aal2') return next === 'aal2' ? <MfaVerify /> : <MfaEnroll />
+  if (!allowed(loc.pathname)) {
+    const first = ['/', '/orders', '/returns', '/products', '/customers', '/reviews', '/content', '/security'].find(allowed)
+    if (first && first !== loc.pathname) return <Navigate to={first} replace />
+    return <Layout><div className="empty">You do not have access to this page.</div></Layout>
+  }
   return (
-    <Routes>
-      <Route element={<Layout />}>
-        <Route index element={<Home />} />
-        <Route path="shop" element={<Shop />} />
-        <Route path="shop/:cat" element={<Shop />} />
-        <Route path="product/:slug" element={<Product />} />
-        <Route path="product/:slug/review" element={<ProductReview />} />
-        <Route path="cart" element={<Cart />} />
-        <Route path="wishlist" element={<Wishlist />} />
-        <Route path="checkout" element={<Checkout />} />
-        <Route path="checkout/:step" element={<Checkout />} />
-        <Route path="pay/:id" element={<Pay />} />
-        <Route path="pay/:id/:step" element={<Pay />} />
-        <Route path="account" element={<Account />} />
-        <Route path="orders" element={<Account ordersView />} />
-        <Route path="order/:id" element={<OrderDetail />} />
-        <Route path="track" element={<Track />} />
-        <Route path="about" element={<About />} />
-        <Route path="contact" element={<Contact />} />
-        <Route path="delivery" element={<Navigate to="/shipping" replace />} />
-        <Route path=":slug" element={<PolicyRoute />} />
-        <Route path="*" element={<NotFound />} />
-      </Route>
-    </Routes>
+    <Layout>
+      <Routes>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/orders" element={<Orders />} />
+        <Route path="/returns" element={<Returns />} />
+        <Route path="/shipping" element={<Shipping />} />
+        <Route path="/payments" element={<Payments />} />
+        <Route path="/products" element={<Products />} />
+        <Route path="/categories" element={<Categories />} />
+        <Route path="/coupons" element={<Coupons />} />
+        <Route path="/content" element={<Content />} />
+        <Route path="/texts" element={<Texts />} />
+        <Route path="/pages" element={<PagesCms />} />
+        <Route path="/icons" element={<Icons />} />
+        <Route path="/markets" element={<Markets />} />
+        <Route path="/market-items" element={<MarketItems />} />
+        <Route path="/states" element={<States />} />
+        <Route path="/pay-methods" element={<PayMethods />} />
+        <Route path="/customers" element={<Customers />} />
+        <Route path="/reviews" element={<Reviews />} />
+        <Route path="/staff" element={<Staff />} />
+        <Route path="/mail" element={<MailSettings />} />
+        <Route path="/admins" element={<Admins />} />
+        <Route path="/security" element={<Security />} />
+        <Route path="/activity" element={<Activity />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Layout>
   )
 }
