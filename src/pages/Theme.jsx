@@ -68,14 +68,14 @@ export default function Theme() {
         <h4 className="thh">Christmas home</h4>
         <div className={'thc' + (live ? ' live' : '')}>
           <span className="thi" aria-hidden="true">🎄</span>
-          <div className="tht"><b>Christmas home page<span className={'thp ' + (live ? 'ok' : '')}><i />{live ? 'ON - visitors see it' : 'OFF - normal home page'}</span></b><small>3D baubles and gifts, snow, blinking lights, Santa's flying sleigh in the top bar, Christmas colours and a jingle-bell sound. Same sections and products as your normal home.</small></div>
+          <div className="tht"><b>Christmas home page<span className={'thp ' + (live ? 'ok' : '')}><i />{live ? 'ON - visitors see it' : 'OFF - normal home page'}</span></b><small>3D baubles and gifts, snow, blinking lights, Santa's flying sleigh in the top bar, a different Santa scene after every section, Christmas colours and Christmas music. Same sections and products as your normal home.</small></div>
           <div className="tha">
             <a className="btn sm" target="_blank" rel="noopener noreferrer" href={SITE + '/?xmas_preview=1'}>Preview</a>
             <label className="jb" style={{ margin: 0 }} title={live ? 'Go back to the normal home' : 'Show the Christmas home'}><input type="checkbox" role="switch" aria-label="Christmas home page" checked={live} disabled={busy === 'main'} onChange={(e) => toggleMain(e.target.checked)} /></label>
           </div>
         </div>
 
-        <div className="thc sub"><div className="tht"><b>Christmas sound</b><small>Soft jingle bells play on the home page. A small bell button lets visitors mute it. Phones and browsers start sound only after the first tap.</small></div>
+        <div className="thc sub"><div className="tht"><b>Christmas music</b><small>Soft Christmas music plays on the home page. A small bell button lets visitors mute it. Phones and browsers start sound only after the first tap.</small></div>
           <div className="tha"><label className="jb" style={{ margin: 0 }}><input type="checkbox" role="switch" aria-label="Christmas sound" checked={yes(cfg.sound)} disabled={busy === 'sound'} onChange={(e) => set({ sound: e.target.checked }, e.target.checked ? 'Sound is on.' : 'Sound is off.', 'sound')} /></label></div></div>
         <div className="thc sub"><div className="tht"><b>Falling snow</b><small>Light snow over the home page.</small></div>
           <div className="tha"><label className="jb" style={{ margin: 0 }}><input type="checkbox" role="switch" aria-label="Falling snow" checked={yes(cfg.snow)} disabled={busy === 'snow'} onChange={(e) => set({ snow: e.target.checked }, e.target.checked ? 'Snow is on.' : 'Snow is off.', 'snow')} /></label></div></div>
