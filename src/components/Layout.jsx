@@ -9,7 +9,7 @@ const NAV = [
   ['Catalog', [['/products', 'products', 'Products'], ['/categories', 'categories', 'Categories'], ['/coupons', 'coupons', 'Coupons']]],
   ['Website', [['/content', 'content', 'Home and settings'], ['/texts', 'texts', 'All texts'], ['/pages', 'pages', 'Policy pages'], ['/icons', 'icons', 'Icons'], ['/markets', 'markets', 'Map markets'], ['/market-items', 'pin', 'Market items'], ['/states', 'flag', 'States'], ['/pay-methods', 'wallet', 'Payment labels']]],
   ['People', [['/customers', 'user', 'Customers'], ['/reviews', 'star', 'Reviews']]],
-  ['System', [['/admins', 'shield', 'Admins'], ['/staff', 'staff', 'Staff'], ['/mail', 'mail', 'Email settings'], ['/security', 'lock', 'Security'], ['/activity', 'clock', 'Activity log']]],
+  ['System', [['/admins', 'shield', 'Admins'], ['/staff', 'staff', 'Staff'], ['/mail', 'mail', 'Email settings'], ['/alerts', 'mail', 'Owner alerts'], ['/security', 'lock', 'Security'], ['/activity', 'clock', 'Activity log']]],
 ]
 
 export default function Layout({ children }) {
