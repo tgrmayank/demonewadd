@@ -128,7 +128,7 @@ export default function MailSettings() {
           <Field label="Address"><input value={f.biz_address || ''} onChange={set('biz_address')} placeholder={det?.biz.address} /></Field>
           <Field label="Opening hours"><input value={f.biz_hours || ''} onChange={set('biz_hours')} placeholder="Mon-Sat, 10 AM - 8 PM" /></Field>
           <Field label="Brand colour" hint="Your website's main colour, like #1f4e8c"><div className="pwrow"><input value={f.accent || ''} onChange={set('accent')} placeholder="#1f4e8c" /><input type="color" aria-label="Pick colour" value={/^#[0-9a-f]{6}$/i.test(f.accent || '') ? f.accent : '#1f4e8c'} onChange={set('accent')} style={{ width: 48, padding: 2, height: 40 }} /></div></Field>
-          <Field label="Website link"><input value={f.site_url || ''} onChange={set('site_url')} placeholder="https://verma-emporium.vercel.app" /></Field>
+          <Field label="Website link"><input value={f.site_url || ''} onChange={set('site_url')} placeholder="https://vermasemporium.com" /></Field>
           <Field label="My orders page link" hint="The button on order emails opens this."><input value={f.orders_url || ''} onChange={set('orders_url')} /></Field>
           <Field label="Review page link" hint="The button on the delivered email opens this."><input value={f.review_url || ''} onChange={set('review_url')} /></Field>
           <label className="fld full"><span className="fl">Small text at the bottom</span><input value={f.footer_note || ''} onChange={set('footer_note')} maxLength={200} /></label>

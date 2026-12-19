@@ -4,7 +4,7 @@ import { audit } from '../lib/audit'
 import { shipApi } from '../lib/ship'
 import { Badge, Field, Page, Spinner, useToast } from '../components/ui'
 
-const HOOK_URL = 'https://verma-emporium.vercel.app/api/courier-update'
+const HOOK_URL = 'https://vermasemporium.com/api/courier-update'
 
 export default function Shipping() {
   const toast = useToast()

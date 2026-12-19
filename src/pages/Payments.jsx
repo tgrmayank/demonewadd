@@ -35,7 +35,7 @@ function Gateway() {
         <label className="fld"><span className="fl">Key Secret {g.has_secret ? <Badge kind="green">saved</Badge> : null}</span><input type="password" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder={g.has_secret ? 'Leave empty to keep the saved secret' : 'Paste key secret'} autoComplete="new-password" /></label>
         <label className="fld"><span className="fl">Webhook Secret {g.has_webhook ? <Badge kind="green">saved</Badge> : null}</span><input type="password" value={hook} onChange={(e) => setHook(e.target.value)} placeholder={g.has_webhook ? 'Leave empty to keep the saved secret' : 'Paste webhook secret'} autoComplete="new-password" /></label>
       </div>
-      <p className="muted small">Secrets are saved on the server and are never shown again. Webhook URL for Razorpay: <code>https://verma-emporium.vercel.app/api/rzp-webhook</code></p>
+      <p className="muted small">Secrets are saved on the server and are never shown again. Webhook URL for Razorpay: <code>https://vermasemporium.com/api/rzp-webhook</code></p>
       <button className="btn pri" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save gateway settings'}</button>
     </div>
   )

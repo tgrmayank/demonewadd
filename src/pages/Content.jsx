@@ -6,6 +6,7 @@ import { humanName } from '../lib/svg'
 import Icon from '../components/Icon'
 import { JsonEditor } from '../components/JsonForm'
 import { Empty, Modal, Page, Spinner, useToast } from '../components/ui'
+import SiteSwitches from '../components/SiteSwitches'
 
 /* What each section is called and what it changes. Technical names are never shown. */
 const INFO = {
@@ -31,7 +32,7 @@ const INFO = {
   'returns.window_hours': ['Return time limit', 'How many hours a customer has to request a return', 'Other'],
 }
 /* Technical settings that only a developer should touch: never listed here. */
-const HIDDEN = new Set(['payment.upi', 'pin.prefix2', 'pin.prefix3'])
+const HIDDEN = new Set(['payment.upi', 'pin.prefix2', 'pin.prefix3', 'home.map_visible', 'site.coming_soon']) // the last two have their own switches
 const ORDER = ['Shop details', 'Home page', 'Menu and footer', 'Product page', 'Other']
 const info = (k) => INFO[k] || [humanName(k), '', 'Other']
 
@@ -50,6 +51,7 @@ export default function Content() {
   const groups = ORDER.map((g) => [g, list.filter((r) => info(r.key)[2] === g)]).filter((x) => x[1].length)
   return (
     <Page title="Home & Settings" sub="Banners, menu, contact details and every section of the website. Tap a section to change it.">
+      <SiteSwitches />
       <div className="bar"><div className="searchbox"><Icon n="search" size={16} /><input className="search" placeholder="Search a section…" value={q} onChange={(e) => setQ(e.target.value)} /></div></div>
       {!rows ? <Spinner /> : !list.length ? <Empty /> : groups.map(([g, items]) => (
         <div key={g} className="cgroup"><h4>{g}</h4>
