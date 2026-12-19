@@ -37,6 +37,21 @@ export async function resendSend(settings, { to, subject, html, text, cids = [] 
       return i.messageId || ''
     } catch (e) { throw new Bad('Gmail: ' + String(e.message || e).slice(0, 160), 502) }
   }
+  if (settings.provider === 'brevo') {
+    /* Brevo: only API key + one verified sender email (click a link in your inbox). NO domain. Delivers to ANY customer. */
+    if (!settings.resend_key) throw new Bad('Brevo API key is not saved yet.')
+    if (!settings.from_email) throw new Bad('Enter the From email (the sender verified in Brevo).')
+    const base = (process.env.MAIL_ASSET_BASE || settings.site_url || '').replace(/\/$/, '')
+    const htmlB = inline.length && base ? html.replace(/cid:([\w-]+)/g, (m, c) => (ICONS[c] ? base + '/mail/' + c + '.png' : m)) : html
+    const rb = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST', signal: AbortSignal.timeout(15000),
+      headers: { 'content-type': 'application/json', accept: 'application/json', 'api-key': settings.resend_key },
+      body: JSON.stringify({ sender: { name: (settings.from_name || '').replace(/[<>"]/g, '') || 'Verma Emporium', email: settings.from_email }, to: [{ email: to }], subject, htmlContent: htmlB, ...(text ? { textContent: text } : {}), ...(settings.reply_to ? { replyTo: { email: settings.reply_to } } : {}) }),
+    })
+    const db = await rb.json().catch(() => ({}))
+    if (!rb.ok) throw new Bad('Brevo: ' + (db.message || db.code || rb.status), 502)
+    return db.messageId || ''
+  }
   if (!settings.resend_key) throw new Bad('Resend API key is not saved yet.')
   const test = settings.provider === 'resend_test'   // Resend's own address: no domain needed
   const fromAddr = test ? 'onboarding@resend.dev' : settings.from_email
@@ -47,7 +62,11 @@ export async function resendSend(settings, { to, subject, html, text, cids = [] 
     body: JSON.stringify({ from: `${(settings.from_name || '').replace(/[<>"]/g, '') || 'Verma Emporium'} <${fromAddr}>`, to: [to], subject, html, text, attachments: inline.map((c) => ({ filename: c + '.png', content: ICONS[c], content_id: c, content_type: 'image/png' })), ...(settings.reply_to ? { reply_to: settings.reply_to } : {}) }),
   })
   const d = await r.json().catch(() => ({}))
-  if (!r.ok) throw new Bad('Resend: ' + (d.message || d.error || r.status), 502)
+  if (!r.ok) {
+    const msg = String(d.message || d.error || r.status)
+    if (r.status === 403 && /testing emails|verify a domain|not verified/i.test(msg)) throw new Bad('Resend only sends to your own email until a domain is verified. To email every customer with no domain, choose "Brevo" in Email settings (or Gmail).', 502)
+    throw new Bad('Resend: ' + msg, 502)
+  }
   return d.id || ''
 }
 
