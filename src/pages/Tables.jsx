@@ -17,6 +17,7 @@ const stockBadge = (r) => {
 export const Products = () => <Crud table="products" pk="id" title="Products" sub="Photos, price, stock, sizes, featured and new arrival." bucket="product-images" order={[['sort_order'], ['created_at', false]]} searchKeys={['name', 'slug', 'tag', 'badge']} fields={[
   T('name', 'Name', { req: true, list: true }),
   { key: 'images', label: 'Photos', type: 'images', list: true },
+  { key: 'video_url', label: 'Video (optional)', type: 'video', nullable: true, list: true, hint: 'Shown after the photos on the product page only. It does not appear on the home page or in the product lists.' },
   N('price', 'Price (₹)', { list: true, hint: 'Customer pays this. Used for the Razorpay amount.' }),
   N('cost_price', 'Cost price (₹)', { hint: 'What you pay for one piece. Only you see it. Used for profit.' }),
   { key: 'category_id', label: 'Category', type: 'select', optionsFrom: CAT, req: true, list: true },
@@ -82,4 +83,13 @@ export const Customers = () => <Crud table="profiles" pk="id" title="Customers" 
 export const Reviews = () => <Crud table="reviews" pk="id" title="Reviews" sub="Open a review to delete it." canCreate={false} canEdit={false} order={[['created_at', false]]} searchKeys={['display_name', 'title', 'body']} fields={[
   T('display_name', 'Name', { list: true, ro: true }), N('rating', 'Rating', { list: true, ro: true }), T('title', 'Title', { list: true, ro: true }),
   { key: 'body', label: 'Review', type: 'textarea', ro: true }, { key: 'created_at', label: 'Date', type: 'datetime', list: true, ro: true },
+]} />
+
+/* "Where to find us" on the home page: the places your brand is listed. Section name / text: Home and settings -> Where to find us. */
+export const BrandListings = () => <Crud table="brand_listings" pk="id" title="Where to find us" sub="Add the places your brand is listed (Instagram, marketplaces, news, directories). Customers can slide through them on the home page; tapping one opens its link. The section name and text are in Home and settings." bucket="site-images" order={[['sort_order'], ['created_at', false]]} searchKeys={['name', 'link_url', 'caption']} fields={[
+  T('name', 'Name', { req: true, list: true, hint: 'For example: Instagram, Meesho, Google Maps, Times of India.' }),
+  { key: 'image_url', label: 'Logo or image', type: 'image', req: true, list: true, aspect: 1, hint: 'A square logo or picture works best.' },
+  T('link_url', 'Link', { req: true, list: true, hint: 'Full link starting with https:// . It opens in a new tab.' }),
+  T('caption', 'Small text under the name', { nullable: true, hint: 'Optional, for example: Follow us.' }),
+  N('sort_order', 'Order', { list: true, def: 0, hint: 'Smaller number shows first.' }), B('active', 'Show on website', { def: true, list: true }),
 ]} />

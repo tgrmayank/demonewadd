@@ -7,6 +7,7 @@ import Icon from '../components/Icon'
 import { JsonEditor } from '../components/JsonForm'
 import { Empty, Modal, Page, Spinner, useToast } from '../components/ui'
 import SiteSwitches from '../components/SiteSwitches'
+import HeroEditor from '../components/HeroEditor'
 
 /* What each section is called and what it changes. Technical names are never shown. */
 const INFO = {
@@ -18,7 +19,8 @@ const INFO = {
   social: ['Social media links', 'Instagram, Facebook, YouTube and other links', 'Shop details'],
   nav: ['Menu', 'Links in the main menu', 'Menu and footer'],
   'footer.icons': ['Footer icons', 'Small icons and badges in the footer', 'Menu and footer'],
-  'home.hero': ['Big banner', 'The first large banner on the home page', 'Home page'],
+  'home.hero': ['Big banner', 'Pictures and one video at the top of the home page, with slide animations', 'Home page'],
+  'home.listings': ['Where to find us', 'Section name, text and on/off for the "Where to find us" block (add the places in Website > Where to find us)', 'Home page'],
   'home.banner': ['Offer banner', 'The offer strip on the home page', 'Home page'],
   'home.sections': ['Section headings', 'Headings of each block on the home page', 'Home page'],
   'home.why': ['Why choose us', 'The reasons to buy from you', 'Home page'],
@@ -59,7 +61,7 @@ export default function Content() {
             <button type="button" key={r.key} className="crow" onClick={() => open(r)}><span className="ct"><b>{t}</b>{d ? <small>{d}</small> : null}</span><span className="cm">{r.updated_at ? <small>Changed {fmtDT(r.updated_at)}</small> : null}<Icon n="chevr" size={16} /></span></button>) })}</div>
         </div>))}
       {cur ? <Modal wide title={info(cur.key)[0]} onClose={() => setCur(null)} foot={<><span className="grow" /><button className="btn" onClick={() => setCur(null)}>Close</button><button className="btn pri" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button></>}>
-        <JsonEditor value={val} onChange={setVal} label={info(cur.key)[0]} /></Modal> : null}
+        {cur.key === 'home.hero' ? <HeroEditor value={val} onChange={setVal} /> : <JsonEditor value={val} onChange={setVal} label={info(cur.key)[0]} />}</Modal> : null}
     </Page>
   )
 }
