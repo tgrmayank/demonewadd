@@ -11,7 +11,7 @@ const clamp = (v, a, b) => Math.min(Math.max(v, a), b)
 export default function CropModal({ file, aspect = null, prefKey = 'default', label = '', onCancel, onDone }) {
   const toast = useToast()
   const pref = useMemo(() => loadPref(prefKey), [prefKey])
-  const [url] = useState(() => URL.createObjectURL(file))
+  const [url, setUrl] = useState('')
   const [dim, setDim] = useState(null)                          // natural size of the picture
   const [asp, setAsp] = useState(aspect != null ? aspect : (pref.asp === undefined ? null : pref.asp))
   const [crop, setCrop] = useState(null)
@@ -20,7 +20,7 @@ export default function CropModal({ file, aspect = null, prefKey = 'default', la
   const [boxW, setBoxW] = useState(320)
   const imgRef = useRef(null), stage = useRef(null), drag = useRef(null)
 
-  useEffect(() => () => URL.revokeObjectURL(url), [url])
+  useEffect(() => { const u = URL.createObjectURL(file); setUrl(u); return () => URL.revokeObjectURL(u) }, [file])   // made inside the effect so React dev double-run cannot kill the link
   useEffect(() => {
     const m = () => setBoxW(Math.max(200, Math.min(760, (stage.current?.parentElement?.clientWidth || 320) - 4)))
     m(); window.addEventListener('resize', m); return () => window.removeEventListener('resize', m)
@@ -85,8 +85,8 @@ export default function CropModal({ file, aspect = null, prefKey = 'default', la
         </div>
         <div style={{ display: 'flex', justifyContent: 'center' }}>
           <div ref={stage} style={{ position: 'relative', width: dim ? dim.W * scale : boxW, height: dim ? dim.H * scale : 120, overflow: 'hidden', background: '#111', touchAction: 'none', userSelect: 'none', borderRadius: 6 }}>
-            <img ref={imgRef} src={url} alt="" onLoad={loaded} onError={() => setBad('This picture could not be opened. Try a JPG, PNG or WebP photo.')} draggable={false}
-              style={{ width: dim ? dim.W * scale : 'auto', height: dim ? dim.H * scale : 'auto', maxWidth: 'none', display: 'block', pointerEvents: 'none' }} />
+            {url ? <img ref={imgRef} src={url} alt="" onLoad={loaded} onError={() => setBad('This picture could not be opened. Try a JPG, PNG or WebP photo.')} draggable={false}
+              style={{ width: dim ? dim.W * scale : 'auto', height: dim ? dim.H * scale : 'auto', maxWidth: 'none', display: 'block', pointerEvents: 'none' }} /> : null}
             {crop ? (
               <div {...bind('move')} style={{ position: 'absolute', left: crop.x * scale, top: crop.y * scale, width: crop.w * scale, height: crop.h * scale, border: '2px solid #fff', boxShadow: '0 0 0 9999px rgba(0,0,0,.55)', cursor: 'move', touchAction: 'none', boxSizing: 'border-box' }}>
                 {corner('nw', { left: -hs / 2, top: -hs / 2 })}{corner('ne', { right: -hs / 2, top: -hs / 2 })}{corner('sw', { left: -hs / 2, bottom: -hs / 2 })}{corner('se', { right: -hs / 2, bottom: -hs / 2 })}
