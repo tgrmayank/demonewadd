@@ -2,7 +2,7 @@
 export const PERM_GROUPS = [
   ['Overview', [['dashboard', 'Dashboard'], ['orders', 'Orders'], ['returns', 'Returns'], ['payments', 'Payments'], ['shipping', 'Shipping']]],
   ['Catalog', [['products', 'Products'], ['categories', 'Categories'], ['coupons', 'Coupons']]],
-  ['Website', [['content', 'Home and settings'], ['texts', 'All texts'], ['pages', 'Policy pages'], ['icons', 'Icons'], ['markets', 'Map markets'], ['market-items', 'Market items'], ['states', 'States'], ['pay-methods', 'Payment labels']]],
+  ['Website', [['content', 'Home and settings'], ['texts', 'All texts'], ['pages', 'Policy pages'], ['icons', 'Icons'], ['listings', 'Where to find us'], ['markets', 'Map markets'], ['market-items', 'Market items'], ['states', 'States'], ['pay-methods', 'Payment labels']]],
   ['People', [['customers', 'Customers'], ['reviews', 'Reviews']]],
   ['System', [['activity', 'Activity log']]],
 ]
