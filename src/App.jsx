@@ -19,6 +19,7 @@ import Admins from './pages/Admins'
 import Security from './pages/Security'
 import Activity from './pages/Activity'
 import Icons from './pages/Icons'
+import Theme from './pages/Theme'
 import { Products, Categories, Coupons, PagesCms, Markets, MarketItems, BrandListings, States, Customers, Reviews, PayMethods } from './pages/Tables'
 
 // 2-step (QR) login is OFF. To turn it ON again set VITE_REQUIRE_MFA=true in Vercel and run the "ON" SQL.
@@ -51,6 +52,7 @@ export default function App() {
         <Route path="/texts" element={<Texts />} />
         <Route path="/pages" element={<PagesCms />} />
         <Route path="/icons" element={<Icons />} />
+        <Route path="/theme" element={<Theme />} />
         <Route path="/listings" element={<BrandListings />} />
         <Route path="/markets" element={<Markets />} />
         <Route path="/market-items" element={<MarketItems />} />
