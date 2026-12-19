@@ -34,7 +34,7 @@ const INFO = {
   'returns.window_hours': ['Return time limit', 'How many hours a customer has to request a return', 'Other'],
 }
 /* Technical settings that only a developer should touch: never listed here. */
-const HIDDEN = new Set(['payment.upi', 'pin.prefix2', 'pin.prefix3', 'home.map_visible', 'site.coming_soon']) // the last two have their own switches
+const HIDDEN = new Set(['payment.upi', 'pin.prefix2', 'pin.prefix3', 'home.map_visible', 'site.coming_soon', 'theme.christmas']) // the last two have their own switches
 const ORDER = ['Shop details', 'Home page', 'Menu and footer', 'Product page', 'Other']
 const info = (k) => INFO[k] || [humanName(k), '', 'Other']
 
